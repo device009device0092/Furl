@@ -11,12 +11,12 @@
 //!    access per two bytes, but it takes much longer to build. For threads that work on a block each.
 //!  - Packed: like the plain one in half the space, but slower to build. For threads that share the work on a large
 //!    block, when a plain table would not fit the cache they have in common.
-use core::arch::x86_64::*;
 use core::marker::PhantomData;
 use core::sync::atomic::AtomicU32;
 use core::sync::atomic::Ordering::{AcqRel, Relaxed};
 
 use super::{CHECKS, MAX_BLOCK, MAX_LANES, Workspace, piece_size, prefetch, prefetch_write, tell, wait_until};
+use crate::base::x86::*;
 use crate::base::{likely, load, store, unlikely};
 use crate::codec::text::lzp::histogram;
 

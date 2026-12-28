@@ -1,10 +1,10 @@
 //! Entropy coding of LZ sequences and literals.
-use core::arch::x86_64::*;
 
 use super::models::*;
 use super::parse::{BIT, SequenceSink, log2_16, parse};
 use super::{Effort, FarMatch, Parsing, Sequence, Workspace, bound};
 use crate::base::heap::Roomy;
+use crate::base::x86::*;
 use crate::base::{Buffer, SLACK, likely, load, log2_floor, store, unlikely};
 use crate::codec::cdf::{Cdf16, Coded, Collector, FLOOR, Models, PROB_ONE, RansReader, WEIGHT_SUM, ramp};
 

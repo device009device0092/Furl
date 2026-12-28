@@ -1,11 +1,11 @@
 //! The data of a scan: from Huffman codes to coefficients and back to the very same bits.
 //!
 //! Only what can be written in no other way is accepted, so that nobody has to remember how it was written.
-use core::arch::x86_64::*;
 use core::ops::Range;
 
 use super::head::Codes;
 use crate::base::heap::Roomy;
+use crate::base::x86::*;
 use crate::base::{Buffer, SLACK, likely, load, store, unlikely};
 
 /// The coefficients of a block in the order of the file, from coarse to fine. All that are not in `there` are zero.

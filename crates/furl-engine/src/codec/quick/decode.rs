@@ -1,7 +1,6 @@
-use core::arch::x86_64::*;
-
 use super::lists::{BREAK, INSIDE, decode_list};
 use super::*;
+use crate::base::x86::*;
 use crate::base::{SLACK, likely, load, store, unlikely};
 
 /// What a segment consists of, with SLACK bytes behind every list.

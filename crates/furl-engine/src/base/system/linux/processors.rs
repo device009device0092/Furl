@@ -115,9 +115,9 @@ static TEXT: [u8; TOO_OLD.len()] = *TOO_OLD.as_bytes().first_chunk().unwrap();
 /// Leaf 1, ecx: the system saves more than the first registers, and tells what.
 const TELLS: u32 = 1 << 27;
 
-/// For `checks_processor!`. Does not come back if the processor is too old.
+/// For `checks_processor!`. Does not come back if the processor is too old. Nobody looks for another build here.
 #[unsafe(naked)]
-pub unsafe extern "C" fn look_at_processor() -> i32 {
+pub unsafe extern "C" fn look_at_processor<const BROTHER: bool>() -> i32 {
     naked_asm!(
         "push rbx",
         "xor eax, eax",

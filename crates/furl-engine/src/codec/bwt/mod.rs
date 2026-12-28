@@ -17,13 +17,13 @@ mod two_stage;
 mod word_sort;
 mod worker;
 
-use core::arch::x86_64::*;
 use core::sync::atomic::AtomicU32;
 use core::sync::atomic::Ordering::{Acquire, Release};
 
 pub use inverse::{InverseJob, inverse, plausible};
 
 use crate::base::pool::cancel_point;
+use crate::base::x86::*;
 use crate::base::{memory, system};
 
 pub const MAX_BLOCK: usize = 1 << 24; // 16 MB

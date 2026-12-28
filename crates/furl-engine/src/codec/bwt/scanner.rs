@@ -1,6 +1,5 @@
 //! The two scans that place all suffixes, given the sorted B* suffixes. One thread does this for a block. Part of
 //! two_stage.rs.
-use core::arch::x86_64::*;
 use core::sync::atomic::Ordering::Relaxed;
 
 use super::block::*;
@@ -8,6 +7,7 @@ use super::codes::Codes;
 use super::prefetch;
 use super::word_sort::WORD_BASE;
 use super::worker::{Bucket, Sink, Worker, position_of};
+use crate::base::x86::*;
 use crate::base::{likely, load, store, unlikely};
 
 #[derive(Clone, Copy)]

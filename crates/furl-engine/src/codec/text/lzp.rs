@@ -6,8 +6,8 @@
 //!
 //! Only about every fourth position is considered, chosen by the four bytes before it, so both sides find the same
 //! ones and most of the data is merely skimmed. Runs and short periods are always considered.
-use core::arch::x86_64::*;
 
+use crate::base::x86::*;
 use crate::base::{Buffer, likely, load, store, unlikely};
 
 /// Smallest usable `min_length`; multiples of 8 up to 2040.

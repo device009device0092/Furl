@@ -1,9 +1,9 @@
 //! Finds out how unknown data stores its samples.
-use core::arch::x86_64::*;
 
 use super::wide::{Wide, settle};
 use super::{MAX_ROW, MIN_ROW, Shape};
 use crate::base::load;
+use crate::base::x86::*;
 
 const WINDOW: usize = 1024; // bytes looked at in one place
 const PLACES: usize = 6;

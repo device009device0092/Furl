@@ -125,6 +125,9 @@ checksums for the contents of files, so nobody can tell if those are damaged. Fu
 
 Windows 10 or 11 on an x86-64 processor with AVX2 and BMI2 (Intel since 2013, AMD since 2015).
 
+**Older processors** with AVX alone (Intel's Sandy Bridge and Ivy Bridge, AMD's Bulldozer): `build-avx.ps1` makes a folder with programs for both kinds. `furl.exe` and `FurlApp.exe`
+look at the processor when they start, and on an older one they hand over to `furl-avx.exe` and `FurlApp-avx.exe` beside them. The archives are the same.
+
 **Linux.** The command line tool runs on the same processors with glibc 2.17 or newer, which nearly every distribution has had since 2014, but not Alpine. `.furl` and `.zip` need nothing else; other kinds
 use `libarchive.so.13` and `7z.so` if the system has them. Archives are the same as on Windows. The rights of files, symbolic links and names that Windows does not take are kept; owners, access lists and
 extended attributes are not, and hard links become files of their own. There is no app for Linux.

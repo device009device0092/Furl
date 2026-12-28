@@ -43,7 +43,7 @@ use crate::update::Updates;
 use crate::update::installer::ENTRY;
 use crate::update::updates::Changed;
 
-furl_engine::checks_processor!();
+furl_engine::checks_processor!(!EXTRACTOR);
 
 /// This is built as the program in front of self-extracting archives. Whatever leads to the rest of the app is cut off where it says so,
 /// and the compiler leaves out what nobody can reach.

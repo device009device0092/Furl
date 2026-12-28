@@ -1,8 +1,7 @@
-use core::arch::x86_64::*;
-
 use super::lists::{BREAK, INSIDE, encode_list, list_space};
 use super::search::{Finder, Sink, search};
 use super::*;
+use crate::base::x86::*;
 use crate::base::{SLACK, likely, load, store};
 
 const FINDER_BITS: i32 = 15;

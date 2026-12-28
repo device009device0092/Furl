@@ -10,6 +10,7 @@ What it takes stands in the [README](../README.md#building). The flags of all bu
 .\build.ps1 -ProgramsOnly        target\release\FurlApp.exe, furl.exe and Furl.sfx; takes minutes, because all code is optimised as one
 .\build.ps1                      what people get, in dist\: folder, ZIP file, installer (Inno Setup 6), and the package for Linux
 ./build-linux.sh                 the tool for Linux alone, in dist\: furl-<version>-linux-x64.tar.gz; in Git Bash or on any Linux, with nothing but Rust
+.\build-avx.ps1                  programs for processors with and without AVX2, in dist\Furl-<version>-avx; can be built on both. The flags are in .cargo/avx.toml
 cargo sizes -p furl-cli          target\sizes\furl.exe, 8 seconds after a change: for everything but timing. Tests and fuzzer are built like that, too
 cargo build --profile quick -p furl-cli       target\quick\furl.exe, for timing: nearly what people get, in a minute instead of six
 ```
@@ -33,6 +34,9 @@ cargo fuzz [--quick] [--seconds N] [--seed N] [--only attacks|codecs|archives|fo
                                  administrator rights and what build.ps1 has made. Only needed if the installer, the updater or the entries in Explorer have changed
 cargo test -p furl-app -- --ignored --nocapture online       the updater asks the real GitHub instead of a pretended one
 ```
+
+On a processor without AVX2 everything is tested with `python tools/suite.py --config .cargo/avx.toml --target-dir target/avx`. `python tools/avx_check.py` tells whether the engine asks for
+an instruction that such a processor lacks and `base/x86/halves.rs` does not have: that compiles, but ends the program there.
 
 Without Python: `cargo fmt --all --check`, `cargo test --profile sizes`, and `cargo clippy --workspace --all-targets --features furl-app/mock,furl-tests/fuzz -- -D warnings`, and `cargo fuzz --quick`. GitHub runs these and a
 little more for every pull request.

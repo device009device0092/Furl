@@ -1,6 +1,5 @@
 //! What a thread does for the sort of a block except for the scans: it scatters parts of the text and sorts buckets.
 //! Part of two_stage.rs.
-use core::arch::x86_64::*;
 use core::cell::Cell;
 use core::sync::atomic::Ordering::{Acquire, Relaxed, Release};
 
@@ -9,6 +8,7 @@ use super::codes::{self, Codes, prepend};
 use super::word_sort::{WORD_BASE, sort_words};
 use super::{CHECKS, prefetch};
 use crate::base::pool::cancelled;
+use crate::base::x86::*;
 use crate::base::{likely, load, unlikely};
 
 #[derive(Clone, Copy)]

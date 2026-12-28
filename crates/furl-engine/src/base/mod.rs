@@ -17,6 +17,7 @@ pub mod sha256;
 pub mod system;
 pub mod topology;
 pub mod trace;
+pub mod x86;
 
 use core::cell::UnsafeCell;
 use core::ops::{Deref, DerefMut};

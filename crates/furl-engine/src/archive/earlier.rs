@@ -4,7 +4,6 @@
 //!
 //! A copy always comes from the first place that has the content. Nothing there is a copy from yet another group then,
 //! and whoever wants a single file does not have to follow chains.
-use core::arch::x86_64::*;
 use core::sync::atomic::{AtomicU64, Ordering};
 use std::collections::HashSet;
 
@@ -16,6 +15,7 @@ use crate::base::hash::fold_multiply;
 use crate::base::heap::{self, Roomy, RoomyTable};
 use crate::base::per_thread::PerThread;
 use crate::base::pool::{Pool, Priority};
+use crate::base::x86::*;
 use crate::base::{Apart, Buffer, Res, load, trace};
 
 /// What is shorter is not worth the entry in the list of copies.

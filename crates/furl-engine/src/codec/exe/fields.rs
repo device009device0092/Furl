@@ -6,10 +6,10 @@
 //! adaptive tables, chosen by how trustworthy the guesses are and by what kind of instruction the operand belongs to.
 //!
 //! Written once over the port (see `coder`): the encoder reads the values from the text, the decoder writes them to it.
-use core::arch::x86_64::*;
 
 use super::bits::*;
 use super::coder::*;
+use crate::base::x86::*;
 use crate::base::{Plain, load, store};
 
 /// Most tokens in a chunk.

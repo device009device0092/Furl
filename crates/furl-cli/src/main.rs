@@ -13,7 +13,7 @@ use furl_engine::*;
 
 mod console;
 
-furl_engine::checks_processor!();
+furl_engine::checks_processor!(true);
 
 const HELP: &str = "Furl {version} - rolls files up tight
 

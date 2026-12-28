@@ -10,7 +10,6 @@
 //!   order    every block gathers what was found for it
 //! Memory traffic is what limits this. Samples are few and small, and partitions are small enough for their tables to
 //! stay in the L2 cache.
-use core::arch::x86_64::*;
 use std::sync::Mutex;
 use std::thread::ThreadId;
 
@@ -18,6 +17,7 @@ use super::{Effort, FarMatch, HINT_REACH, MAX_BLOCK, MAX_DISTANCE};
 use crate::base::heap::{self, Roomy};
 use crate::base::pool::{Pool, Priority, lock};
 use crate::base::trace::span;
+use crate::base::x86::*;
 use crate::base::{Buffer, Res, Sent, load, log2_floor, store, unlikely};
 
 // Closer repeats are for the block's own search, which knows the last places with the same six bytes. It does not see

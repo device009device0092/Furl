@@ -4,11 +4,11 @@
 //! All field models are written once, over a `Port`: `SymbolSink` records symbols (the encoder), `SymbolSource` decodes
 //! them. Both adapt the tables in exactly the same way. Models work on a copy of the port, its `Cursor`, so that its
 //! state can stay in registers.
-use core::arch::x86_64::*;
 use core::mem::MaybeUninit;
 use core::num::NonZeroU32;
 
 use super::bits::mask;
+use crate::base::x86::*;
 use crate::base::{Buffer, load, store};
 
 const PROB_BITS: u32 = 15;
