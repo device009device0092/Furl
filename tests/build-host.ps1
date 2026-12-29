@@ -1,0 +1,11 @@
+# The program that calls the plugin in the tests, for both widths: out\host32.exe and out\host64.exe
+param([string]$Delphi = "$((Get-ItemProperty 'HKLM:\SOFTWARE\WOW6432Node\Embarcadero\BDS\37.0').RootDir)".TrimEnd('\'))
+$out = "$PSScriptRoot\..\out"
+Push-Location $PSScriptRoot
+try {
+    foreach ($bits in 32, 64) {
+        $units = New-Item -ItemType Directory -Force "$out\host$bits"
+        & "$Delphi\bin\dcc$bits.exe" -B -Q '-NSSystem;Winapi;System.Win' "-U$Delphi\lib\win$bits\release" "-E$units" "-NU$units" host.dpr | Where-Object { $_ -match 'Error|Fatal|Warning' }
+        Copy-Item "$units\host.exe" "$out\host$bits.exe" -Force
+    }
+} finally { Pop-Location }

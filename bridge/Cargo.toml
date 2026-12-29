@@ -1,0 +1,31 @@
+[package]
+name = "furl-bridge"
+description = "Furl for Total Commander: the engine in a process of its own"
+version = "1.0.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[dependencies]
+# Furl 1.5.5 and the build for processors without AVX2 (pull request 15). For work on the engine beside this folder: path = "../../Furl/crates/furl-engine"
+furl-engine = { git = "https://github.com/device009device0092/Furl", rev = "1bbb0e26f69b7332c911e1345886d4fa33f8631e" }
+
+[target.'cfg(windows)'.dependencies.windows-sys]
+version = "0.101"
+features = ["Win32_Foundation", "Win32_Storage_FileSystem"]
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+# the engine ends jobs by unwinding
+panic = "unwind"
+strip = true
+
+# for tests: seconds instead of minutes
+[profile.quick]
+inherits = "release"
+lto = "off"
+codegen-units = 256
+incremental = true
+strip = false

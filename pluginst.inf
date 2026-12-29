@@ -1,0 +1,7 @@
+[plugininstall]
+description=Furl archives (.furl): open, extract, create, change, test.
+type=wcx
+file=furl.wcx
+defaultdir=furl
+defaultextension=furl
+version=1.0.0

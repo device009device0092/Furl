@@ -1,0 +1,10 @@
+/out
+/dist
+/bridge/target
+/plugin/*.res
+/plugin/__history
+/plugin/__recovery
+*.dcu
+*.identcache
+*.local
+*.dproj.local
