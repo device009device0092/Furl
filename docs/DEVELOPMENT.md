@@ -45,6 +45,8 @@ an instruction that such a processor lacks and `base/x86/halves.rs` does not hav
 Without Python: `cargo fmt --all --check`, `cargo test --profile sizes`, and `cargo clippy --workspace --all-targets --features furl-app/mock,furl-tests/fuzz -- -D warnings`, and `cargo fuzz --quick`. GitHub runs these and a
 little more for every pull request.
 
+On Windows 10 the tests of other kinds of archives need `archive.dll` (`third_party\libarchive\build.ps1` makes it) in `target\sizes` and `target\sizes\deps`, beside the test programs: its own library is too old.
+
 Unit tests stand beside what they test. `crates/furl-tests/tests` looks at the engine from outside: `archives` (whole archives through the public interface), `versions` (archives that keep them), `images` (of drives; Windows and Linux
 as witnesses), `codecs` (each by itself), `formats` (archives of other kinds: made here, by hand, old, hostile and damaged) and `inside` (pool, memory, mapped files). `FURL_TESTS=long` makes them thorough, `FURL_SEED=5` gives them
 other contents, `FURL_WITHOUT_7ZIP=1` leaves everything to the library of Windows. The test in `crates/furl-cli/tests/cli.rs` that starts a self-extracting archive needs `Furl.sfx` beside `target\sizes\furl.exe` and says so when it is

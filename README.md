@@ -123,7 +123,8 @@ The name of a new archive decides on its format; the app has a list to choose fr
 All of them are packed with all cores, which makes TAR.GZ, TAR.BZ2 and large ZIP files several times faster than with the usual
 tools. ZIP and GZIP are read by Furl itself. For the rest it uses the library behind the `tar` command that is a part of Windows, and
 [7-Zip's](https://www.7-zip.org) `7z.dll`, which comes with Furl. Without that file next to the program most archives still
-open, but not encrypted 7z and RAR, archives in several RAR parts, and the rarer kinds. Self-extracting archives need `Furl.sfx`, which has to lie
+open, but not encrypted 7z and RAR, archives in several RAR parts, and the rarer kinds. The library of Windows 10 is an old one, which cannot make 7z and TAR.XZ, nor TAR with
+names beyond Latin letters: there Furl takes `archive.dll` instead, which comes with it. Self-extracting archives need `Furl.sfx`, which has to lie
 there as well.
 
 RAR archives can only be made by WinRAR; its licence does not allow anyone else to do that. TAR, ISO, CPIO and AR archives have no
@@ -206,4 +207,4 @@ Furl is under the [MIT License](LICENSE). `THIRD-PARTY-NOTICES.md` lists what ot
 
 It comes with `7z.dll` from 7-Zip by Igor Pavlov (https://www.7-zip.org, where its source code is, too). 7-Zip is licensed under the
 GNU LGPL, some parts under BSD licenses, and its code for RAR may not be used to make a program that creates RAR archives. See
-`third_party/7-Zip/License.txt`, which has to go along with the library.
+`third_party/7-Zip/License.txt`, which has to go along with the library. `archive.dll` is made of libarchive, zlib, bzip2, liblzma, zstd and lz4, whose licences are in `third_party/libarchive/License.txt`.
