@@ -15,7 +15,7 @@ mod change;
 mod session;
 mod wire;
 
-furl_engine::checks_processor!(true);
+furl_engine::checks_processor!();
 
 /// What the plugin gets as the number of an error. They must stay as they are: `Bridge.pas` has the same.
 fn number_of(code: Errc) -> u32 {

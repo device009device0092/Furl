@@ -227,6 +227,11 @@ def passwords(b):
     assert b.pack(plain, base, ["single.txt"]) == 0
     assert b.pack(plain, base, names_of(base, "docs"), flags=PATHS | ENCRYPT) == END["not_supported"]
     assert b.listing(plain).keys() == {"single.txt"}
+    # a password that is remembered from another archive of that name does no harm, and nobody believes that it was used
+    assert b.pack(plain, base, ["docs\\big.bin"], password="old") == 0
+    assert b.listing(plain, password="old").keys() == {"single.txt", "docs\\big.bin"}
+    assert b.delete(plain, ["docs\\big.bin"], password="old") == 0
+    b.good(plain)
     # without an answer to the question for the new password there is no archive
     assert b.pack(b.path("new.furl"), base, ["single.txt"], flags=PATHS | ENCRYPT) == END["aborted"]
     assert not os.path.exists(b.path("new.furl"))
@@ -329,7 +334,25 @@ def long_names_and_many_files(b):
     return f"6,000 files in {took:.1f} s"
 
 
-TESTS = [everyday, some_files, adding_and_deleting, only_what_was_named, moving, passwords, damage, cancelling, kinds, levels, long_names_and_many_files]
+def at_the_same_time(b):
+    """Two windows add something to one archive: both are in there, or one is told that it was not done."""
+    base, a = tree(b, 40), b.path("a.furl")
+    assert b.pack(a, base, ["single.txt"]) == 0
+    def one(i):
+        write(b.path(f"w{i}\\new{i}.bin"), random.Random(i).randbytes(20 << 20))
+        with open(b.path(f"list{i}.txt"), "w") as f:
+            f.write(f"new{i}.bin")
+        return b.call("pack", a, "-", b.path(f"w{i}"), b.path(f"list{i}.txt"), PATHS)[0]
+    with ThreadPoolExecutor(3) as pool:
+        results = list(pool.map(one, range(3)))
+    there = b.listing(a)
+    assert results.count(0) >= 1 and "single.txt" in there, results
+    for i, r in enumerate(results):
+        assert (r == 0) == (f"new{i}.bin" in there), (i, results, there.keys())
+    b.good(a)
+
+
+TESTS = [everyday, some_files, adding_and_deleting, only_what_was_named, moving, passwords, damage, cancelling, kinds, levels, at_the_same_time, long_names_and_many_files]
 
 
 def remove(folder):

@@ -4,7 +4,7 @@
 
 ## Встановлення
 
-1. Відкрийте `furl-totalcmd-1.0.0.zip` у Total Commander (Enter на файлі).
+1. Відкрийте `furl-totalcmd-1.5.6.zip` у Total Commander (Enter на файлі).
 2. Total Commander запропонує встановити плагін. Погодьтеся і підтвердьте розширення `furl`.
 
 Вручну: розпакуйте архів у папку, потім «Конфігурація → Налаштування → Плагіни → Плагіни архіваторів (.WCX) → Налаштувати», розширення `furl`, «Нове», файл `furl.wcx64` (у 32-бітному Total Commander — `furl.wcx`).
@@ -69,7 +69,7 @@ python tests\run.py --plugin out\quick --furl шлях\до\furl.exe
 
 Плагін можна відкрити й у Delphi: `plugin\furl.dproj`. Для звичайної роботи з ним досить один раз виконати `build.ps1 -Quick`, щоб були ресурси та міст.
 
-Рушій береться з гілки Furl 1.5.5 з підтримкою процесорів без AVX2 ([pull request 15](https://github.com/rockenrooster/Furl/pull/15)), версію закріплено в `bridge\Cargo.toml`.
+Рушій — Furl 1.5.6 з підтримкою процесорів без AVX2: гілка [`avx-1.5.6`](https://github.com/device009device0092/Furl/tree/avx-1.5.6). Точний коміт закріплено в `bridge\Cargo.toml`. Версія плагіна збігається з версією рушія. Зміни описано в `CHANGELOG.md`.
 
 ## Ліцензія
 

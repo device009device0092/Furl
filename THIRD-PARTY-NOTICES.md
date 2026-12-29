@@ -1,4 +1,4 @@
-furl-bridge.exe and furl-bridge-avx.exe contain the engine of Furl 1.5.5, https://github.com/rockenrooster/Furl, with a change for processors without AVX2:
+furl-bridge.exe and furl-bridge-avx.exe contain the engine of Furl 1.5.6, https://github.com/rockenrooster/Furl, with a change for processors without AVX2:
 
 ```
 MIT License

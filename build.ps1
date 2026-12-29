@@ -8,7 +8,7 @@
 param([switch]$Quick, [string]$Delphi)
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
-$version = '1.0.0'
+$version = '1.5.6' # that of the engine; also in pluginst.inf, plugin\furl.rc and bridge\Cargo.toml
 $triple = 'x86_64-pc-windows-msvc'
 
 if (!$Delphi) {
@@ -68,7 +68,7 @@ $name = "furl-totalcmd-$version"
 $folder = "$root\dist\$name"
 foreach ($old in $folder, "$folder.zip") { if (Test-Path $old) { Remove-Item $old -Recurse } }
 New-Item -ItemType Directory $folder | Out-Null
-Copy-Item "$out\furl.wcx", "$out\furl.wcx64", "$root\pluginst.inf", "$root\README.md", "$root\LICENSE.txt", "$root\THIRD-PARTY-NOTICES.md" $folder
+Copy-Item "$out\furl.wcx", "$out\furl.wcx64", "$root\pluginst.inf", "$root\README.md", "$root\CHANGELOG.md", "$root\LICENSE.txt", "$root\THIRD-PARTY-NOTICES.md" $folder
 Copy-Item "$root\bridge\target\$triple\release\furl-bridge.exe" $folder
 Copy-Item "$root\bridge\target\avx\release\furl-bridge.exe" "$folder\furl-bridge-avx.exe"
 foreach ($program in Get-ChildItem $folder -Include *.exe, *.wcx* -Recurse) {

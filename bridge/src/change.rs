@@ -101,7 +101,7 @@ fn name_all(what: &[(PathBuf, String)]) -> String {
 }
 
 pub fn add(m: &mut Message, stop: &StopToken) -> Outcome {
-    let (archive, password, level, flags) = (m.path()?, m.text()?, m.number()?, m.number()?);
+    let (archive, mut password, level, flags) = (m.path()?, m.text()?, m.number()?, m.number()?);
     let (base, below) = (m.path()?, m.text()?.replace('\\', "/"));
     let below = below.trim_matches('/');
     let mut given = Vec::new();
@@ -120,21 +120,21 @@ pub fn add(m: &mut Message, stop: &StopToken) -> Outcome {
     let empty = scratch.0.join("empty"); // the other one is hidden, and that would go into the archive
     fs::create_dir(&empty)?;
     let inputs = inputs(&given, below, &empty);
+    let there = archive.exists();
+    if there && !open_own(&archive, &password, stop)?.info().encrypted {
+        if flags & ENCRYPT != 0 {
+            return Err(Trouble { number: NOT_ENCRYPTED, text: String::new() });
+        }
+        // The plugin may remember one from an archive of that name that has been replaced since. Nobody has asked for it now, and the engine refuses it.
+        password.clear();
+    }
     let options = CreateOptions {
         format: Some(Format::Furl),
         level: Level::ALL[(level as usize).min(3)],
         password: password.clone(),
-        keep_existing: true, // one that has come into being in the meantime
+        only_new: true, // not in the place of one that has come into being in the meantime
         ..Default::default()
     };
-    let there = archive.exists();
-    if there {
-        // the engine would take no notice of a password that nobody needs
-        let encrypted = open_own(&archive, &password, stop)?.info().encrypted;
-        if flags & ENCRYPT != 0 && !encrypted {
-            return Err(Trouble { number: NOT_ENCRYPTED, text: String::new() });
-        }
-    }
     let stats = watch(stop, |p| match there {
         true => {
             let request = UpdateRequest { add: inputs, ..Default::default() };
