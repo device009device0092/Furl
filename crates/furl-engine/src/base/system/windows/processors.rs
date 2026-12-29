@@ -12,10 +12,10 @@ use windows_sys::Win32::System::SystemInformation::{
 use windows_sys::Win32::System::Threading::{
     ALL_PROCESSOR_GROUPS, ExitProcess, GetActiveProcessorCount, GetCurrentProcess, GetCurrentProcessorNumberEx,
     GetCurrentThread, GetProcessAffinityMask, GetProcessGroupAffinity, IsProcessorFeaturePresent,
-    PF_AVX2_INSTRUCTIONS_AVAILABLE, SetThreadGroupAffinity,
+    PF_AVX_INSTRUCTIONS_AVAILABLE, PF_AVX2_INSTRUCTIONS_AVAILABLE, SetThreadGroupAffinity,
 };
 
-use crate::base::processor::{FACTS_1, FACTS_7, FACTS_8, TOO_OLD};
+use crate::base::processor::{FACTS_1, FACTS_7, FACTS_8, FOR_OLDER, TOO_OLD};
 use crate::base::topology::CacheGroup;
 
 /// Some logical processors, all of them in the same group of Windows.
@@ -125,8 +125,11 @@ impl Drop for StayNear {
 
 // ---- whether this one is new enough
 
-const IN_WINDOW: &str = "Furl needs a processor with AVX2 and BMI2: Intel's since 2013, AMD's since 2015. This one does not \
-                         have them.";
+const IN_WINDOW: &str = if FOR_OLDER {
+    "Furl needs a processor with AVX: Intel's and AMD's since 2011. This one does not have it."
+} else {
+    "Furl needs a processor with AVX2 and BMI2: Intel's since 2013, AMD's since 2015. This one does not have them."
+};
 static CONSOLE_TEXT: [u8; TOO_OLD.len()] = *TOO_OLD.as_bytes().first_chunk().unwrap();
 static WINDOW_TEXT: [u16; IN_WINDOW.len() + 1] = {
     let mut wide = [0; IN_WINDOW.len() + 1];
@@ -168,7 +171,7 @@ pub unsafe extern "system" fn look_at_processor() -> i32 {
         "test ecx, {facts_8}",
         "jnz 2f",
         // and Windows saves the wide registers, too
-        "mov ecx, {avx2}",
+        "mov ecx, {avx}",
         "call {is_present}",
         "test eax, eax",
         "jz 2f",
@@ -205,7 +208,7 @@ pub unsafe extern "system" fn look_at_processor() -> i32 {
         facts_1 = const FACTS_1,
         facts_7 = const FACTS_7,
         facts_8 = const FACTS_8,
-        avx2 = const PF_AVX2_INSTRUCTIONS_AVAILABLE,
+        avx = const if FOR_OLDER { PF_AVX_INSTRUCTIONS_AVAILABLE } else { PF_AVX2_INSTRUCTIONS_AVAILABLE },
         errors = const STD_ERROR_HANDLE,
         console_size = const TOO_OLD.len(),
         is_present = sym IsProcessorFeaturePresent,

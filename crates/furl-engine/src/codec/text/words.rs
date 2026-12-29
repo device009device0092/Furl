@@ -10,11 +10,11 @@
 //!  * One space between two words is implied, i.e. not written, whenever at least one of the two is a token. Separator
 //!    tokens stand for exactly their bytes.
 //!  * `escape` makes the next byte literal.
-use core::arch::x86_64::*;
 
 use super::lzp::histogram;
 use crate::base::heap::{self, Roomy};
 use crate::base::pool::{Pool, Priority};
+use crate::base::x86::*;
 use crate::base::{Buffer, Plain, Res, SLACK, likely, load, log2_floor, store, unlikely};
 
 pub const MAX_WORD: u32 = 16;

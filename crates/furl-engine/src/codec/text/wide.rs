@@ -4,10 +4,10 @@
 //! hold several files of any kind, and begin in the middle of a letter. So the result says in front which stretches of
 //! it are which: how many there are, then for each one how many bytes stay as they are and how many letters follow
 //! them. What comes behind the last one stays as it is, too.
-use core::arch::x86_64::*;
 
 use crate::base::bytes::ByteReader;
 use crate::base::heap::Roomy;
+use crate::base::x86::*;
 use crate::base::{likely, load, store};
 
 const WINDOW: usize = 16; // letters looked at together, 32 bytes

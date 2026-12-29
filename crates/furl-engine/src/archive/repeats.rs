@@ -3,7 +3,6 @@
 //! at the data, which saves space and time.
 //!
 //! Sampling is separate because it is cheapest while the data is still in the cache from being read.
-use core::arch::x86_64::*;
 use core::slice::from_raw_parts;
 use std::sync::OnceLock;
 
@@ -13,6 +12,7 @@ use super::index::Repeat;
 use crate::base::heap::{self, Roomy};
 use crate::base::per_thread::PerThread;
 use crate::base::pool::{Pool, Priority};
+use crate::base::x86::*;
 use crate::base::{Res, load, log2_floor, trace, unlikely};
 
 pub const SHORTEST: u64 = 512;

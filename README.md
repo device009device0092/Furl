@@ -153,6 +153,8 @@ This is the short version; [How Furl works](docs/HOW-IT-WORKS.md) explains all o
 
 Windows 10 or 11 on an x86-64 processor with AVX2 and BMI2 (Intel since 2013, AMD since 2015).
 
+**Older processors** with AVX alone (Intel's Sandy Bridge and Ivy Bridge, AMD's Bulldozer) need a build of their own: `build-avx.ps1` makes it. The archives are the same.
+
 **Linux.** The command line tool runs on the same processors with glibc 2.17 or newer, which nearly every distribution has had since 2014, but not Alpine. `.furl` needs nothing else, and `.zip` can be opened;
 to make `.zip`, and for other kinds, it uses `libarchive.so.13` and `7z.so` if the system has them. Archives are the same as on Windows. The rights of files, symbolic links and names that Windows does not take are kept; owners, access lists and
 extended attributes are not, and hard links become files of their own. There is no app for Linux.

@@ -2,9 +2,9 @@
 //!
 //! It looks at every position once, in batches, with a single table that fits the L2 cache. What it finds goes to a
 //! sink.
-use core::arch::x86_64::*;
 
 use super::{LAST, MAX_BLOCK, NEW, SECOND};
+use crate::base::x86::*;
 use crate::base::{load, log2_floor, store, unlikely};
 
 pub const BATCH: u32 = 2048; // positions looked up at a time, a multiple of 8
