@@ -1,5 +1,4 @@
 //! Finding code: by the headers of programs, and by its looks where there are none.
-use core::arch::x86_64::*;
 use core::mem::MaybeUninit;
 
 use super::evidence::{BYTE_EVIDENCE, EVIDENCE};
@@ -8,6 +7,7 @@ use super::scan::*;
 use super::tables::check_relocations;
 use super::{Kind, Region};
 use crate::base::heap::{self, Roomy};
+use crate::base::x86::*;
 use crate::base::{SLACK, load};
 
 /// What the headers say, for callers that know where files begin: a stretch of code in a file.

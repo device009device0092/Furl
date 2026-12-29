@@ -1,5 +1,4 @@
 //! Tells what kind of data something is, to pick the way it is compressed.
-use core::arch::x86_64::*;
 use core::sync::atomic::{AtomicU8, Ordering};
 use std::sync::OnceLock;
 
@@ -9,6 +8,7 @@ use super::repeats::chosen;
 use crate::base::heap::{self, Roomy};
 use crate::base::per_thread::PerThread;
 use crate::base::pool::{Pool, Priority};
+use crate::base::x86::*;
 use crate::base::{Buffer, Res, SLACK, load, trace};
 use crate::codec::text::{wide, words};
 use crate::codec::{bwt, lz, quick, runs, samples};

@@ -1,6 +1,5 @@
 //! Photographs in the files of a group: JPEG pictures, whether they are files of their own or lie in others. They are left out of everything
 //! that other data goes through, and coded by models that know what they are made of (`codec/jpeg`).
-use core::arch::x86_64::*;
 use std::sync::Arc;
 
 use super::group::{FilePart, Job, RawBytes, Repeats};
@@ -8,6 +7,7 @@ use super::index::Repeat;
 use super::repeats::keep_in_step;
 use crate::base::heap::{self, Roomy};
 use crate::base::pool::Priority;
+use crate::base::x86::*;
 use crate::base::{Res, load, trace};
 use crate::codec::jpeg::scans::Scans;
 use crate::codec::jpeg::{self, Part, head::Head};

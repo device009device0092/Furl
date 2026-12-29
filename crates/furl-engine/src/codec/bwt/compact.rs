@@ -9,10 +9,10 @@
 //! LMS suffix is get the same name, which is their place in the order, and are left alone: whoever has the smaller name
 //! is the smaller suffix, and between equal names the next LMS suffixes decide. So what remains is to sort the suffixes
 //! of the string of names, the same problem again, but at most half as large.
-use core::arch::x86_64::*;
 
 use super::word_sort::{WORD_BASE, sort_words};
 use super::{PieceFinder, Workspace, piece_size, prefetch, prefetch_write};
+use crate::base::x86::*;
 use crate::base::{likely, load, unlikely};
 
 const PARTITION: usize = 1 << 15; // words that are sorted by sort_words() at once

@@ -3,8 +3,8 @@
 //! Words must lie in [2^61, 2^62). Read as doubles these are positive normal numbers in the same order, so AVX2's
 //! one-instruction double min and max do what it lacks for 64-bit integers. Tuned for a few hundred to a few thousand
 //! unique words.
-use core::arch::x86_64::*;
 
+use crate::base::x86::*;
 use crate::base::{likely, unlikely};
 
 pub const WORD_BASE: u64 = 1 << 61;

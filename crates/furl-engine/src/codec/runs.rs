@@ -6,9 +6,9 @@
 //!
 //! The models learn quickly: cutting a block into independent parts of 1 MB costs about 0.1 %, which is how blocks
 //! are spread over threads.
-use core::arch::x86_64::*;
 
 use super::cdf::*;
+use crate::base::x86::*;
 use crate::base::{Buffer, SLACK, likely, load, log2_floor, store, unlikely};
 
 /// Scratch memory, reusable between calls.

@@ -3,7 +3,6 @@
 //! is packed like any other file, or copied from one that has it already, and the packed bytes are made of it again in the end.
 //!
 //! What to open and how never depends on the number of threads or on time.
-use core::arch::x86_64::*;
 use core::ops::Range;
 use core::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Mutex, OnceLock};
@@ -14,6 +13,7 @@ use super::index::{BETWEEN, MOST_CONTENT, Remake, Repeat};
 use super::older::NewPrint;
 use crate::base::heap::{self, Roomy};
 use crate::base::pool::{Pool, Priority, lock};
+use crate::base::x86::*;
 use crate::base::{Apart, Buffer, Res, load, trace};
 use crate::codec::replay::{self, Rest, Unit};
 

@@ -4,7 +4,6 @@
 //! lengths up to sixteen. What it costs to get to each of the next sixteen positions stays in one register that moves
 //! along, so a few instructions try all lengths of a candidate at once. A longer match is tried with its whole length,
 //! and as a chain of hops for the lengths in between; those after the first cost only what the additional length does.
-use core::arch::x86_64::*;
 use core::hint::select_unpredictable;
 
 use super::models::{MIN_MATCH, length_class};
@@ -12,6 +11,7 @@ use super::parse::{BIT, SequenceSink, common_length, estimate_literal_prices, lo
 use super::{Effort, FarMatch, MAX_DISTANCE, Parsing, Sequence};
 use crate::base::heap::Roomy;
 use crate::base::pool::cancel_point;
+use crate::base::x86::*;
 use crate::base::{likely, load, log2_floor, unlikely};
 
 const HOP: usize = 16; // lengths tried at once
@@ -904,7 +904,7 @@ impl<R: Rules> OptimalParser<'_, R> {
             let equal = |way: u32| {
                 let there: __m256i = load(p.wrapping_offset(back_of(way) as isize));
                 let same = _mm256_movemask_epi8(_mm256_cmpeq_epi8(here, there)) as u32;
-                _tzcnt_u32(same.wrapping_add(1)) as u32
+                _tzcnt_u32(same.wrapping_add(1))
             };
             let offer = |way: u32, len: u32, price: __m256i| {
                 let reach = TABLES.reach.as_ptr().add(way as usize).cast::<Lanes>().add(len as usize);

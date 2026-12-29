@@ -65,6 +65,10 @@ well. Nothing unwinds across the interface. Whatever can fail behind it returns 
 - The program for Linux runs with glibc 2.17. What came later does not link in `build-linux.sh`, although `cargo build` on a new system takes it: go through
   `libc::syscall` or `dlsym` then. `tools/linux/glibc-2.17.txt` lists what is there.
 
+**Processors without AVX2**
+- Instructions come from `base/x86`, never from `core::arch::x86_64::*`: with AVX2 that is the same, and in the build for older processors (`.cargo/avx.toml`) `halves.rs` has what those
+  lack, made of two halves. Whoever uses a new one looks with `tools/avx_check.py` whether it has to be added there. Results have to be the same to the bit.
+
 ## Images of drives (`src/image`)
 
 Experimental: no more work goes into it before somebody uses it.

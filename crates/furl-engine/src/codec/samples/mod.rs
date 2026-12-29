@@ -10,8 +10,6 @@ mod guess;
 mod learn;
 mod wide;
 
-use core::arch::x86_64::*;
-
 pub use guess::{Guess, guess};
 
 use learn::{BLOCK, Equations, OTHER, OWN, Sums, TAPS};
@@ -19,6 +17,7 @@ use wide::{Exceptions, Wide};
 
 use super::Vintage;
 use super::cdf::*;
+use crate::base::x86::*;
 use crate::base::{Buffer, load, log2_floor, store, unlikely};
 
 pub const MAX_BLOCK: usize = 1 << 26;

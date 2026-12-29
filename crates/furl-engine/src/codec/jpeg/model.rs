@@ -4,10 +4,10 @@
 //! change in one direction only), then the mean. The later ones can be guessed: dots on both sides of a border between two blocks are
 //! alike, and with everything else that is known on both sides, each coefficient of an edge is the only thing missing in a sum over the
 //! border.
-use core::arch::x86_64::*;
 
 use super::bits::{Block, MOST_DC};
 use super::head::Steps;
+use crate::base::x86::*;
 use crate::base::{Buffer, load, log2_floor, store, unlikely};
 use crate::codec::cdf::*;
 
