@@ -302,6 +302,42 @@ def kinds(b):
     assert b.call("caps")[0] == 1 + 2 + 4 + 8 + 16 + 64 + 128 + 512
 
 
+def other_kinds(b):
+    """What the plugin makes when somebody gives it other extensions as well. Names in Ukrainian and Japanese are in all of them: on Windows 10 that takes archive.dll."""
+    base = tree(b, 60)
+    os.remove(os.path.join(base, "docs\\big.bin"))
+    names = names_of(base, "docs", "single.txt")
+    for kind in ("7z", "zip", "tar", "tar.gz", "tar.bz2", "tar.xz", "tar.zst"):
+        a, out = b.path("звіт." + kind), b.path("out " + kind)
+        assert b.pack(a, base, names) == 0, kind
+        b.good(a)
+        there = b.listing(a)
+        assert "docs\\Привіт, світе ї€ 日本 🐞.txt" in there and "single.txt" in there, (kind, there.keys())
+        assert b.call("extract", a, out)[0] == 0, kind
+        os.makedirs(os.path.join(out, "docs\\empty"), exist_ok=True)
+        same(base, out, times=False)
+        assert b.call("test", a)[0] == 0, kind
+        assert b.pack(a, os.path.join(base, "docs"), ["part1\\file0001.txt"], sub="ще") == 0, kind
+        assert b.delete(a, ["single.txt", "docs\\part2\\*.*"]) == 0, kind
+        there = b.listing(a)
+        assert "single.txt" not in there and "ще\\part1\\file0001.txt" in there and not any(n.startswith("docs\\part2\\") for n in there), (kind, there.keys())
+        b.good(a)
+        moved = b.path("move " + kind)
+        shutil.copytree(base, moved)
+        assert b.pack(b.path("moved." + kind), moved, names, flags=PATHS | MOVE) == 0, kind
+        assert not [f for _, _, files in os.walk(moved) for f in files], kind
+        b.good(b.path("moved." + kind))
+    for kind in ("7z", "zip"):
+        a = b.path("locked." + kind)
+        assert b.by_furl("a", a, os.path.join(base, "docs"), "-p", "таємниця", "-q").returncode == 0
+        assert b.call("extract", a, b.path("open " + kind), password="таємниця")[0] == 0, kind
+        assert b.call("extract", a, b.path("shut " + kind), password="wrong")[0] != 0, kind
+    # what cannot be made is refused, and nothing is left behind
+    assert b.pack(b.path("a.rar"), base, ["single.txt"]) == END["not_supported"]
+    assert not os.path.exists(b.path("a.rar"))
+    assert not left_over(b.folder)
+
+
 def levels(b):
     base = tree(b, 100)
     sizes = {}
@@ -352,7 +388,7 @@ def at_the_same_time(b):
     b.good(a)
 
 
-TESTS = [everyday, some_files, adding_and_deleting, only_what_was_named, moving, passwords, damage, cancelling, kinds, levels, at_the_same_time, long_names_and_many_files]
+TESTS = [everyday, some_files, adding_and_deleting, only_what_was_named, moving, passwords, damage, cancelling, kinds, other_kinds, levels, at_the_same_time, long_names_and_many_files]
 
 
 def remove(folder):

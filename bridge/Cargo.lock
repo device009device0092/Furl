@@ -140,7 +140,7 @@ dependencies = [
 [[package]]
 name = "furl-engine"
 version = "1.5.6"
-source = "git+https://github.com/device009device0092/Furl?rev=f95860bc6c619ecec5c0debce0f789c021029e41#f95860bc6c619ecec5c0debce0f789c021029e41"
+source = "git+https://github.com/device009device0092/Furl?rev=8b24edcc6a33e58523d02c16d135165e23b289a6#8b24edcc6a33e58523d02c16d135165e23b289a6"
 dependencies = [
  "aes-gcm",
  "ash",

@@ -1,3 +1,0 @@
-# On top of config.toml, for processors with AVX and no AVX2: cargo build --config .cargo/avx.toml --target-dir target/avx
-[target.x86_64-pc-windows-msvc]
-rustflags = ["-C", "target-cpu=x86-64-v2", "-C", "target-feature=+avx"]

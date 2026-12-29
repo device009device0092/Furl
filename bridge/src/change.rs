@@ -4,9 +4,9 @@ use std::fs;
 use std::os::windows::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 
-use furl_engine::{CreateOptions, Entry, Errc, Error, Format, Input, Level, Stats, StopToken, UpdateRequest};
+use furl_engine::{CreateOptions, Entry, Errc, Error, Input, Level, Stats, StopToken, UpdateRequest};
 
-use crate::session::{Scratch, is_quiet, make_writable, open_own};
+use crate::session::{Scratch, is_quiet, make_writable, open};
 use crate::wire::Message;
 use crate::{LEFT_OUT, NOT_ENCRYPTED, Outcome, Trouble, watch};
 
@@ -121,7 +121,7 @@ pub fn add(m: &mut Message, stop: &StopToken) -> Outcome {
     fs::create_dir(&empty)?;
     let inputs = inputs(&given, below, &empty);
     let there = archive.exists();
-    if there && !open_own(&archive, &password, stop)?.info().encrypted {
+    if there && !open(&archive, &password, stop)?.info().encrypted {
         if flags & ENCRYPT != 0 {
             return Err(Trouble { number: NOT_ENCRYPTED, text: String::new() });
         }
@@ -129,7 +129,6 @@ pub fn add(m: &mut Message, stop: &StopToken) -> Outcome {
         password.clear();
     }
     let options = CreateOptions {
-        format: Some(Format::Furl),
         level: Level::ALL[(level as usize).min(3)],
         password: password.clone(),
         only_new: true, // not in the place of one that has come into being in the meantime
@@ -163,16 +162,18 @@ fn take_away(
     stop: &StopToken,
 ) -> Result<(), Trouble> {
     let made = if stats.archive.as_os_str().is_empty() { archive } else { &stats.archive };
-    let made = open_own(made, password, stop)?;
+    let made = open(made, password, stop)?;
     watch(stop, |p| made.test(Some(p), stop))?;
     let entries: HashMap<String, &Entry> =
         made.entries().iter().filter(|e| !e.is_folder()).map(|e| (e.path.to_lowercase(), e)).collect();
+    // other kinds of archives only have whole seconds, ZIP files two of them
+    let apart = if made.info().format.is_own() { 0 } else { 20_000_000 };
     let mut stay = Vec::new();
     for g in given.iter().filter(|g| !g.folder) {
         let name = if below.is_empty() { g.name.clone() } else { format!("{below}/{}", g.name) };
         let same = fs::metadata(&g.source).is_ok_and(|m| {
             let e = entries.get(&name.to_lowercase());
-            e.is_some_and(|e| e.size == m.file_size() && e.modified == m.last_write_time())
+            e.is_some_and(|e| e.size == m.file_size() && e.modified.abs_diff(m.last_write_time()) <= apart)
         });
         if !same || !is_quiet(&g.source) {
             stay.push((g.source.clone(), "changed or in use".to_string()));
@@ -204,7 +205,7 @@ pub fn delete(m: &mut Message, stop: &StopToken) -> Outcome {
         }
     }
     let remove = {
-        let old = open_own(&archive, &password, stop)?;
+        let old = open(&archive, &password, stop)?;
         let exact: HashSet<&str> = old.entries().iter().map(|e| &e.path[..]).collect();
         let by_key: HashMap<String, &str> =
             old.entries().iter().map(|e| (e.path.to_lowercase(), &e.path[..])).collect();

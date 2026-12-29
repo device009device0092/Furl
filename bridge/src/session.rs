@@ -19,13 +19,17 @@ const FEWEST_FILES: usize = 32;
 const MOST_FILES: usize = 4096;
 /// What the others in a batch may have together, for each file that it may have.
 const BYTES_FOR_ONE: u64 = 128 << 10;
+/// Archives of other kinds are mostly read from the beginning for every batch: so there are few and large ones.
+const FEWEST_OF_OTHERS: usize = 1024;
+const BYTES_OF_OTHERS: u64 = 1 << 30;
 /// `Archive::read` makes files of this size in memory when a damaged archive is tested.
 const MOST_IN_MEMORY: u64 = 512 << 20;
 
-/// Only Furl's own archives: Total Commander has better ways for the others.
-pub fn open_own(path: &Path, password: &str, stop: &StopToken) -> Result<Box<dyn Archive>, Trouble> {
+/// Furl's own archives, and others that somebody has given to the plugin by their extension. But what is called ".furl" has to be one.
+pub fn open(path: &Path, password: &str, stop: &StopToken) -> Result<Box<dyn Archive>, Trouble> {
     let archive = furl_engine::open(path, password, stop)?;
-    if !archive.info().format.is_own() {
+    let named_furl = path.extension().is_some_and(|e| e.eq_ignore_ascii_case("furl"));
+    if named_furl && !archive.info().format.is_own() {
         return Err(Error::new(Errc::NotAnArchive, "", path).into());
     }
     Ok(archive)
@@ -105,7 +109,7 @@ pub struct Session {
 impl Session {
     pub fn open(m: &mut Message, stop: &StopToken) -> Result<Self, Trouble> {
         let (path, password) = (m.path()?, m.text()?);
-        let archive = open_own(&path, &password, stop)?;
+        let archive = open(&path, &password, stop)?;
         for part in archive.entries().chunks(4096) {
             let mut r = Reply::default().number(part.len() as u32);
             for e in part {
@@ -165,17 +169,19 @@ impl Session {
     }
     /// The file that is wanted, and others that probably are as well.
     fn next_batch(&mut self, i: u32) -> Vec<u32> {
+        let own = self.archive.info().format.is_own();
+        let fewest = if own { FEWEST_FILES } else { FEWEST_OF_OTHERS };
         self.most = match () {
             _ if self.batch == 0 || self.careful => 1,
-            _ if self.wanted * 3 >= self.batch => (self.most * 4).clamp(FEWEST_FILES, MOST_FILES),
+            _ if self.wanted * 3 >= self.batch => (self.most * 4).clamp(fewest, MOST_FILES),
             _ if self.wanted * 8 >= self.batch => self.most,
-            _ => (self.most / 4).max(FEWEST_FILES),
+            _ => (self.most / 4).max(fewest),
         };
         let entries = self.archive.entries();
         let key = |i: u32| entries[i as usize].path.to_lowercase();
         // two names that are the same for Windows would get into each other's way
         let (mut files, mut names) = (vec![i], HashSet::from([key(i)]));
-        let mut left = self.most as u64 * BYTES_FOR_ONE;
+        let mut left = if own { self.most as u64 * BYTES_FOR_ONE } else { BYTES_OF_OTHERS };
         for k in i + 1..entries.len() as u32 {
             let e = &entries[k as usize];
             if files.len() >= self.most || e.size > left {

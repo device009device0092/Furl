@@ -106,7 +106,6 @@ const
   TELL_ENTRIES = 2;
   TELL_DONE = 3;
   TELL_PROGRESS = 4;
-  PF_AVX2_INSTRUCTIONS_AVAILABLE = 40;
   /// Total Commander is told so often (milliseconds) that something is going on, and can answer that it is to stop.
   SIGN_OF_LIFE = 100;
 
@@ -177,7 +176,6 @@ function TBridge.Start: Boolean;
 const
   PROC_THREAD_ATTRIBUTE_HANDLE_LIST = $20002;
   EXTENDED_STARTUPINFO_PRESENT = $80000;
-  NAMES: array [Boolean] of string = ('furl-bridge-avx.exe', 'furl-bridge.exe');
 type
   TStartupInfoEx = record
     Info: TStartupInfo;
@@ -195,7 +193,7 @@ var
 begin
   if FProcess <> 0 then
     Exit(True);
-  Path := OwnFolder + NAMES[Boolean(IsProcessorFeaturePresent(PF_AVX2_INSTRUCTIONS_AVAILABLE))];
+  Path := OwnFolder + 'furl-bridge.exe';
   Security := Default (TSecurityAttributes);
   Security.nLength := SizeOf(Security);
   Security.bInheritHandle := True;

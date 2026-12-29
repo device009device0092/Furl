@@ -1,4 +1,4 @@
-furl-bridge.exe and furl-bridge-avx.exe contain the engine of Furl 1.5.6, https://github.com/rockenrooster/Furl, with a change for processors without AVX2:
+furl-bridge.exe contains the engine of Furl 1.5.6, https://github.com/rockenrooster/Furl, with a change for processors without AVX2:
 
 ```
 MIT License
@@ -24,7 +24,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-What follows are the notices of Furl itself. Those about 7-Zip do not concern this plugin, which does not contain 7z.dll.
+What follows are the notices of Furl itself. Those about 7-Zip do not concern this plugin, which does not contain 7z.dll. The licences of archive.dll are in "libarchive License.txt".
 
 # Third-party notices
 
@@ -38,6 +38,11 @@ makes; it is built from the same parts as `FurlApp.exe`.
 archive needs it. It is licensed under the GNU LGPL, version 2.1 or later, some of its code under BSD licenses, and its code for RAR may not be used
 to make a program that creates RAR archives. The licences are in `third_party/7-Zip/License.txt`, beside the programs in
 `7-Zip License.txt`. The source code is at <https://www.7-zip.org>.
+
+## libarchive
+
+`archive.dll`, which lies beside the programs, is made of libarchive, zlib, bzip2, liblzma, zstd and lz4, all unchanged. It is loaded on a Windows whose own libarchive is too old. Their
+licences are in `third_party/libarchive/License.txt`, beside the programs in `libarchive License.txt`.
 
 ## zlib and its descendants
 
