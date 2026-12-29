@@ -40,15 +40,31 @@ impl Library {
     }
 }
 
-/// The library for archives of other kinds that Windows itself has had since 2018: libarchive. It also serves Explorer and tar.exe.
+/// The library for archives of other kinds: libarchive. Windows itself has had it since 2018, for Explorer and tar.exe, and keeps it up to date. But that of Windows 10 has
+/// stayed at 3.5.2: it cannot make 7z and TAR.XZ files, and refuses names in TAR archives with letters beyond Latin-1. In the place of such an old one comes the one that lies
+/// beside this program, if it is there.
 pub fn libarchive() -> Option<Library> {
-    Library::of_system("archiveint.dll")
+    let of_system = Library::of_system("archiveint.dll");
+    if of_system.is_some_and(|x| version_of(x) >= GOOD_LIBARCHIVE) {
+        return of_system;
+    }
+    let own = beside_program().and_then(|folder| Library::at(&folder.join("archive.dll")));
+    own.filter(|x| version_of(*x) >= GOOD_LIBARCHIVE).or(of_system)
+}
+/// 3.7.5, the first one that takes all names.
+const GOOD_LIBARCHIVE: i32 = 3_007_005;
+fn version_of(libarchive: Library) -> i32 {
+    let number = unsafe { libarchive.find::<unsafe extern "C" fn() -> i32>(c"archive_version_number") };
+    number.map_or(0, |number| unsafe { number() })
+}
+fn beside_program() -> Option<PathBuf> {
+    std::env::current_exe().ok().and_then(|p| Some(p.parent()?.to_path_buf()))
 }
 pub const NO_LIBARCHIVE: &str = "This version of Windows has no support for archives of this kind.";
 /// The library of 7-Zip: the one beside this program, or where 7-Zip is installed, according to the part of the registry that only
 /// administrators can write to.
 pub fn library_of_7zip() -> Option<Library> {
-    let own = std::env::current_exe().ok().and_then(|p| Some(p.parent()?.to_path_buf()));
+    let own = beside_program();
     let installed = [w!("Path64"), w!("Path")].into_iter().find_map(|name| {
         let mut path = [0u16; 260];
         let mut size = size_of_val(&path) as u32;

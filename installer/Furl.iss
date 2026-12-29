@@ -89,6 +89,8 @@ Source: "{#SourceDir}\furl.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceDir}\Furl.sfx"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceDir}\7z.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceDir}\7-Zip License.txt"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#SourceDir}\archive.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#SourceDir}\libarchive License.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceDir}\License.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceDir}\Third-party notices.txt"; DestDir: "{app}"; Flags: ignoreversion
 

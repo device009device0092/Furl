@@ -174,7 +174,7 @@ $tests = [ordered]@{
     'new, then updates' = {
         Set-Path $new 'C:\Tools'
         Install
-        $all = 'FurlApp.exe', 'furl.exe', 'Furl.sfx', '7z.dll', 'License.txt', '7-Zip License.txt' | ForEach-Object { "$($new.App)\$_" }
+        $all = 'FurlApp.exe', 'furl.exe', 'Furl.sfx', '7z.dll', 'archive.dll', 'License.txt', '7-Zip License.txt', 'libarchive License.txt' | ForEach-Object { "$($new.App)\$_" }
         Check 'everything is in Program Files and in the start menu' (!($all + $menu | Where-Object { !(Test-Path $_) }))
         Check 'Windows knows where' ((Get-ItemProperty $new.Entry).InstallLocation.TrimEnd('\') -eq $new.App)
         Check 'Explorer has everything' ((Read-State) -eq 14) (Read-State)

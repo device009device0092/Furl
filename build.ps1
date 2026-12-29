@@ -79,6 +79,8 @@ New-Item -ItemType Directory $folder | Out-Null
 Copy-Item $programs $folder
 Copy-Item "$root\third_party\7-Zip\7z.dll" $folder
 Copy-Item "$root\third_party\7-Zip\License.txt" "$folder\7-Zip License.txt"
+Copy-Item "$root\third_party\libarchive\archive.dll" $folder # third_party\libarchive\build.ps1 makes it
+Copy-Item "$root\third_party\libarchive\License.txt" "$folder\libarchive License.txt"
 Copy-Item "$root\LICENSE" "$folder\License.txt"
 Copy-Item "$root\THIRD-PARTY-NOTICES.md" "$folder\Third-party notices.txt"
 $readme = @"
@@ -88,6 +90,7 @@ FurlApp.exe   the app. Drop files on it to furl them, or an archive to unfurl it
 furl.exe      the same for the command line; start it without anything for a list of commands.
 Furl.sfx      what self-extracting archives begin with. Keep it in the same folder as the programs.
 7z.dll        opens RAR, 7z and others. Keep it in the same folder as the programs.
+archive.dll   makes and opens TAR, 7z and others where the library of Windows is too old for that, as in Windows 10. Keep it there, too.
 
 Needs Windows 10 or 11 and a processor with AVX2 (Intel since 2013, AMD since 2015). There is nothing to install.
 Furl is free software under the MIT License: https://github.com/rockenrooster/Furl
@@ -95,6 +98,8 @@ Furl is free software under the MIT License: https://github.com/rockenrooster/Fu
 7z.dll is the library of 7-Zip by Igor Pavlov (https://www.7-zip.org, where its source code is, too). 7-Zip is licensed
 under the GNU LGPL, some parts under BSD licenses, and its code for RAR may not be used to make a program that creates RAR
 archives. See "7-Zip License.txt".
+
+archive.dll consists of libarchive, zlib, bzip2, liblzma, zstd and lz4. See "libarchive License.txt".
 "@
 [IO.File]::WriteAllText("$folder\Read me.txt", ($readme -replace "`r?`n", "`r`n") + "`r`n")
 [IO.Compression.ZipFile]::CreateFromDirectory($folder, $archive, [IO.Compression.CompressionLevel]::SmallestSize, $true)

@@ -11,6 +11,11 @@ archive needs it. It is licensed under the GNU LGPL, version 2.1 or later, some 
 to make a program that creates RAR archives. The licences are in `third_party/7-Zip/License.txt`, beside the programs in
 `7-Zip License.txt`. The source code is at <https://www.7-zip.org>.
 
+## libarchive
+
+`archive.dll`, which lies beside the programs, is made of libarchive, zlib, bzip2, liblzma, zstd and lz4, all unchanged. It is loaded on a Windows whose own libarchive is too old. Their
+licences are in `third_party/libarchive/License.txt`, beside the programs in `libarchive License.txt`.
+
 ## zlib and its descendants
 
 Furl opens data that zlib has packed and makes the very same bytes of it again. For that `crates/furl-engine/src/codec/replay` does what the original does: zlib,
