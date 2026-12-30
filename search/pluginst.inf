@@ -1,0 +1,6 @@
+[plugininstall]
+description=Finds text in the files of Furl archives without extracting them.
+type=wlx
+file=furlfind.wlx
+defaultdir=furlfind
+version=1.6.1

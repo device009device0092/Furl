@@ -16,6 +16,8 @@ pub mod ask {
     /// For what is going on. Has no answer of its own.
     pub const CANCEL: u8 = 6;
     pub const HELLO: u8 = 7;
+    pub const FIND: u8 = 8;
+    pub const SHOW: u8 = 9;
 }
 /// To the plugin. Every request ends with `ERROR` or `DONE`.
 pub mod tell {
@@ -23,6 +25,10 @@ pub mod tell {
     pub const ENTRIES: u8 = 2;
     pub const DONE: u8 = 3;
     pub const PROGRESS: u8 = 4;
+    /// A file that has the phrase, and how many times.
+    pub const FOUND: u8 = 5;
+    /// Lines of a file that have it.
+    pub const LINES: u8 = 6;
 }
 /// No message is larger. The longest one names all files that go into an archive.
 const MOST: usize = 1 << 30;

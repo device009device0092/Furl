@@ -24,6 +24,14 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
+It also contains these crates, which look for text, each under its MIT licence (the text is the same as above):
+
+| Crate | Version | Licence | Source |
+|---|---|---|---|
+| regex, regex-automata, regex-syntax | 1.13.2, 0.4.19, 0.8.12 | MIT OR Apache-2.0, Copyright (c) 2014 The Rust Project Developers | <https://github.com/rust-lang/regex> |
+| aho-corasick | 1.1.5 | Unlicense OR MIT, Copyright (c) 2015 Andrew Gallant | <https://github.com/BurntSushi/aho-corasick> |
+| memchr | 2.8.4 | Unlicense OR MIT, Copyright (c) 2015 Andrew Gallant | <https://github.com/BurntSushi/memchr> |
+
 What follows are the notices of Furl itself, which also comes with 7z.dll: its licence is in "7-Zip License.txt".
 
 # Third-party notices

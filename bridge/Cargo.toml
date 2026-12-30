@@ -7,12 +7,14 @@ license = "MIT"
 publish = false
 
 [dependencies]
-# Furl 1.6.1 and the build for processors without AVX2: the branch avx-1.6.1. For work on the engine beside this folder: path = "../../Furl/crates/furl-engine"
-furl-engine = { git = "https://github.com/device009device0092/Furl", rev = "f3622e500c47783c49e928afd161a576cc8bf42d" }
+# Furl 1.6.1 and the build for processors without AVX2, and looking at contents: the branch avx-1.6.1. For work on the engine beside this folder: path = "../../Furl/crates/furl-engine"
+furl-engine = { git = "https://github.com/device009device0092/Furl", rev = "551e3b263d9bfcc6b7245087acaa34116c910c87" }
+# Looks for all ways to write a phrase at once
+regex = { version = "1.12", default-features = false, features = ["std", "perf"] }
 
 [target.'cfg(windows)'.dependencies.windows-sys]
 version = "0.101"
-features = ["Win32_Foundation", "Win32_Storage_FileSystem"]
+features = ["Win32_Foundation", "Win32_Globalization", "Win32_Storage_FileSystem"]
 
 [profile.release]
 opt-level = 3

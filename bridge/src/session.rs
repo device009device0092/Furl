@@ -145,6 +145,9 @@ impl Session {
     pub fn flaw(&self) -> String {
         self.archive.info().flaw.clone()
     }
+    pub fn archive(&self) -> &dyn Archive {
+        &*self.archive
+    }
     fn entry(&self, i: u32) -> Result<&Entry, Trouble> {
         self.archive.entries().get(i as usize).ok_or(Errc::InvalidArgument.into())
     }

@@ -46,6 +46,18 @@ class Bench:
             f.write("\n".join(names))
         return self.call("delete", archive, self.path("list.txt"), **k)[0]
 
+    def window(self, archive, phrase, mask="-", flags=""):
+        """Looks for text in the window of furlfind.wlx: what it lists (name: times), what it says of the end, and the lines of the first file."""
+        plugin = os.path.join(os.path.dirname(self.plugin), "furlfind.wlx64" if self.bits == 64 else "furlfind.wlx")
+        host = os.path.join(HERE, "..", "out", f"viewhost{self.bits}.exe")
+        p = subprocess.run([host, plugin, archive, phrase, mask, flags], capture_output=True, env=dict(os.environ, FURL_WCX_SILENT="1"), timeout=120)
+        lines = p.stdout.decode("utf-8").splitlines()
+        assert p.returncode == 0 and lines[-1] == "closed", (p.returncode, lines[-5:])
+        files = [l.split("\t") for l in lines if l.startswith("file\t")]
+        assert len({f[1] for f in files}) == len(files), "a file is listed twice"
+        rest = {l.split("\t")[0]: l.split("\t", 1)[-1] for l in lines if not l.startswith("file\t")}
+        return {f[1]: int(f[2]) for f in files}, rest.get("status", ""), rest.get("lines", ""), lines
+
     def by_furl(self, *args):
         return subprocess.run([self.furl, *map(str, args)], capture_output=True, timeout=120)
 
@@ -455,7 +467,57 @@ def at_the_same_time(b):
     b.good(a)
 
 
-TESTS = [everyday, some_files, adding_and_deleting, only_what_was_named, moving, passwords, damage, cancelling, kinds, other_kinds, unpacking_themselves, levels, moving_into_a_damaged_archive, a_file_and_a_folder_of_one_name, at_the_same_time, long_names_and_many_files]
+def finding(b):
+    """furlfind.wlx finds what somebody finds who reads the files themselves."""
+    base, a = tree(b, 200), b.path("a.furl")
+    text = "Перший рядок\r\n    шукай Їжака тут, їжака\r\nкінець"
+    for name, code in (("utf8.txt", "utf-8"), ("utf16.txt", "utf-16"), ("old.txt", "cp1251")):
+        write(os.path.join(base, "docs\\words", name), text.encode(code))
+    write(os.path.join(base, "docs\\far.bin"), bytes(9 << 20) + "їжака".encode() + bytes(5 << 20))
+    assert b.by_furl("a", a, os.path.join(base, "docs"), "-q").returncode == 0
+    disk = {}
+    for r, _, files in os.walk(base):
+        for f in files:
+            with open(os.path.join(r, f), "rb") as h:
+                disk[os.path.relpath(os.path.join(r, f), base)] = h.read()
+    disk.pop("single.txt")
+    some = max((d for n, d in disk.items() if n.endswith(".txt")), key=len).split()[3].decode()
+    for phrase in (some, "e", "a b", "zzzzz"):
+        want = {n: d.count(phrase.encode()) for n, d in disk.items() if phrase.encode() in d}
+        assert b.window(a, phrase, flags="c")[0] == want, phrase
+        assert b.window(a, phrase.upper())[0] == {n: d.lower().count(phrase.encode()) for n, d in disk.items() if phrase.encode() in d.lower()}
+        assert b.window(a, phrase, "part2\\*.txt; *.none | *7.txt", "c")[0] == {}  # a mask with a folder is about the whole path
+        assert b.window(a, phrase, "docs\\part2\\*.txt | *7.txt", "c")[0] == {n: c for n, c in want.items() if "part2\\" in n and not n.endswith("7.txt")}
+    words = "docs\\words\\"
+    found, status, lines, _ = b.window(a, "їжака")
+    assert found == {words + "utf8.txt": 2, words + "utf16.txt": 2, words + "old.txt": 2, "docs\\far.bin": 1}, found
+    for name in ("utf8", "utf16", "old"):
+        found, _, lines, _ = b.window(a, "їжака", name + ".*")
+        assert found == {f"{words}{name}.txt": 2} and lines.strip() == "2  шукай Їжака тут, їжака", (found, lines)
+    assert b.window(a, "їжака", flags="c")[0] == {words + "utf8.txt": 1, words + "utf16.txt": 1, words + "old.txt": 1, "docs\\far.bin": 1}
+    # once more in the same window, after the next file of the viewer, and closed or stopped in the middle
+    want = b.window(a, "e")[0]
+    assert b.window(a, "e", flags="2")[0] == want
+    found, _, _, said = b.window(a, "e", flags="n")
+    assert found == want and "next 0" in said and "rows 0" in said, said[-4:]
+    b.window(a, "e", flags="x")
+    assert b.window(a, "e", flags="s")[0].items() <= want.items()
+    # nobody types the password here: nothing is found, and nothing waits
+    assert b.by_furl("a", b.path("p.furl"), os.path.join(base, "docs"), "-q", "-p", "secret").returncode == 0
+    assert b.window(b.path("p.furl"), "e")[0] == {}
+    assert b.window(b.path("is not there.furl"), "e")[0] == {}
+    # what is damaged is lost, and the rest is found
+    with open(a, "r+b") as f:
+        f.seek(os.path.getsize(a) // 2)
+        x = f.read(1)
+        f.seek(-1, 1)
+        f.write(bytes([x[0] ^ 85]))
+    assert b.by_furl("t", a, "-q").returncode != 0
+    found = b.window(a, "їжака")[0]
+    assert found and found.items() <= {words + "utf8.txt": 2, words + "utf16.txt": 2, words + "old.txt": 2, "docs\\far.bin": 1}.items(), found
+
+
+TESTS = [everyday, some_files, adding_and_deleting, only_what_was_named, moving, passwords, damage, cancelling, kinds, other_kinds, unpacking_themselves, levels, moving_into_a_damaged_archive, a_file_and_a_folder_of_one_name, at_the_same_time, long_names_and_many_files, finding]
 
 
 def remove(folder):

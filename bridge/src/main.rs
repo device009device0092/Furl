@@ -12,6 +12,7 @@ use furl_engine::{Errc, Error, Progress, StopToken};
 use wire::{Message, Reply, ask, tell};
 
 mod change;
+mod find;
 mod session;
 mod wire;
 
@@ -123,9 +124,11 @@ fn main() {
                     flaw
                 })
             }
-            ask::EXTRACT | ask::TEST => match &mut session {
+            ask::EXTRACT | ask::TEST | ask::FIND | ask::SHOW => match &mut session {
                 Some(s) if m.kind == ask::EXTRACT => s.extract(&mut m, &stop),
-                Some(s) => s.test(&mut m, &stop),
+                Some(s) if m.kind == ask::TEST => s.test(&mut m, &stop),
+                Some(s) if m.kind == ask::FIND => find::find(s.archive(), &mut m, &stop),
+                Some(s) => find::show(s.archive(), &mut m),
                 None => Err(Errc::InvalidArgument.into()),
             },
             ask::ADD => change::add(&mut m, &stop),
