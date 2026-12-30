@@ -794,6 +794,16 @@ impl Default for ExtractOptions<'_> {
     }
 }
 
+/// Sees the contents of files while they are decoded in memory, see `Archive::look`. Everything is called from many threads.
+pub trait Look: Sync {
+    /// A stretch of the content of an entry. Stretches come in any order and do not overlap; the data is gone afterwards.
+    fn part(&self, entry: u32, offset: u64, data: &[u8]);
+    /// The archive is damaged somewhere, and the content of this entry comes once more, from the beginning.
+    fn again(&self, _entry: u32) {}
+    /// All of an entry has been there. If it is not good, its checksum does not agree, and it is one of `Stats::skipped`.
+    fn end(&self, entry: u32, good: bool);
+}
+
 pub trait Archive: Send + Sync {
     fn path(&self) -> &Path;
     fn info(&self) -> &ArchiveInfo;
@@ -813,6 +823,13 @@ pub trait Archive: Send + Sync {
     fn test_with_threads(&self, threads: u32, progress: Option<ProgressFn<'_>>, stop: &StopToken) -> Result<Stats>;
     /// Decodes one file into memory, stopping after `limit` bytes. For previews.
     fn read(&self, entry: u32, limit: u64) -> Result<Vec<u8>>;
+    /// Decodes the given entries (a folder brings everything below it; empty = everything) and shows their contents to somebody
+    /// instead of writing files. Folders, links and empty files are not shown. What is damaged comes to `Stats::skipped`.
+    fn look(
+        &self, _which: &[u32], _look: &dyn Look, _progress: Option<ProgressFn<'_>>, _stop: &StopToken,
+    ) -> Result<Stats> {
+        Err(Errc::Unsupported.into())
+    }
 }
 
 #[cfg(test)]

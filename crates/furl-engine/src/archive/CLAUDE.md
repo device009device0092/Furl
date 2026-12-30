@@ -99,6 +99,9 @@ All of that takes it for granted that the archive is in order, and ends at the f
 happened, the index tells how far that reaches, the files that it reaches are refused, and all that are still to come go the same way once more. So nothing about damage belongs into the usual way. Whoever checks what Furl itself has just made
 (`read_back`), or compares with old contents (`older.rs`), keeps no list, and hears of the first mistake: that must stay so.
 
+`Archive::look` shows contents to somebody instead of writing them (`look_at_files` in `contents.rs`): whoever searches in an archive gets every stretch as soon as it has been decoded, in any
+order, so what lies across two of them is up to the caller.
+
 ## Versions (`ledger.rs`, `versions.rs`, `older.rs`, `forget.rs`)
 
 An archive that keeps versions grows in place.

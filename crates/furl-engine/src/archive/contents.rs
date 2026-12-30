@@ -214,6 +214,13 @@ impl<K: Kind> Archive for Contents<K> {
     fn read(&self, entry: u32, limit: u64) -> Result<Vec<u8>> {
         attempt(|| self.read_file(entry, limit)).map_err(|e| e.into_error(&self.list.path))
     }
+    fn look(
+        &self, which: &[u32], look: &dyn Look, progress: Option<ProgressFn<'_>>, stop: &StopToken,
+    ) -> Result<Stats> {
+        let status = Status::new(Phase::Testing, stop);
+        let work = || attempt(|| self.look_at_files(which, look, &status, stop));
+        reporting(&status, progress, work).map_err(|e| e.into_error(&self.list.path))
+    }
 }
 
 impl<K: Kind> Contents<K> {
@@ -449,6 +456,66 @@ impl<K: Kind> Contents<K> {
             bytes_in: bytes - lost_bytes,
             bytes_packed: info.bytes_packed,
             skipped,
+            seconds: status.seconds(),
+            ..Default::default()
+        })
+    }
+
+    fn look_at_files(&self, which: &[u32], look: &dyn Look, status: &Status, stop: &StopToken) -> Res<Stats> {
+        struct Shown<'a> {
+            look: &'a dyn Look,
+            /// Item -> entry.
+            entries: Vec<u32>,
+            bad: Mutex<BTreeMap<u32, Error>>,
+        }
+        impl Target for Shown<'_> {
+            unsafe fn write(&self, i: u32, offset: u64, data: &[u8]) -> Res {
+                self.look.part(self.entries[i as usize], offset, data);
+                Ok(())
+            }
+            fn close(&self, i: u32, good: bool) -> Res {
+                self.look.end(self.entries[i as usize], good);
+                if good { Ok(()) } else { self.refuse(i, not_good(Path::new(""))) }
+            }
+            fn refuse(&self, i: u32, why: Error) -> Res {
+                lock(&self.bad).entry(i).or_insert(why);
+                Ok(())
+            }
+            fn again(&self, i: u32) -> Res {
+                self.look.again(self.entries[i as usize]);
+                Ok(())
+            }
+            fn keeps_a_list(&self) -> bool {
+                true
+            }
+        }
+        let list = &self.list;
+        let mut shown = Shown { look, entries: heap::filled(0, list.items.len()), bad: Mutex::default() };
+        for (e, &i) in list.order.iter().enumerate() {
+            shown.entries[i as usize] = e as u32;
+        }
+        let chosen = self.choose(which)?.into_iter().map(|e| list.order[e as usize]);
+        let items = heap::gather(chosen.filter(|&i| {
+            let item = list.item(i);
+            !item.folder && !is_link(item.attributes) && self.kind.has_content(list, i)
+        }));
+        let (files, bytes) = (items.len() as u32, items.iter().map(|&i| list.item(i).size).sum());
+        status.bytes_total.store(bytes, Ordering::Relaxed);
+        status.files_total.store(files, Ordering::Relaxed);
+        let pool = Pool::new(thread_count(0))?;
+        let job = Job { pool: &pool, stop, bytes_done: &status.bytes_done };
+        if !items.is_empty() {
+            self.kind.decode(list, Request { items, target: &shown, job, status, limit: None })?;
+        }
+        let bad = shown.bad.into_inner().unwrap_or_else(|e| e.into_inner());
+        let lost: u64 = bad.keys().map(|&i| list.item(i).size).sum();
+        Ok(Stats {
+            files: files - bad.len() as u32,
+            bytes_in: bytes - lost,
+            bytes_packed: list.info.bytes_packed,
+            skipped: heap::gather(
+                bad.into_iter().map(|(i, why)| Skipped { path: PathBuf::from(&list.item(i).path), reason: why }),
+            ),
             seconds: status.seconds(),
             ..Default::default()
         })

@@ -2909,6 +2909,89 @@ fn pausing() {
         same_files(&files_in(&to), &all, "extracted with pauses");
     }
 }
+/// Puts together what `Archive::look` shows.
+#[derive(Default)]
+struct Seen {
+    parts: Mutex<BTreeMap<u32, BTreeMap<u64, Vec<u8>>>>,
+    ended: Mutex<BTreeMap<u32, bool>>,
+}
+impl Look for Seen {
+    fn part(&self, entry: u32, offset: u64, data: &[u8]) {
+        let before = self.parts.lock().unwrap().entry(entry).or_default().insert(offset, data.to_vec());
+        assert!(before.is_none(), "{entry}: the same place twice");
+    }
+    fn again(&self, entry: u32) {
+        assert!(!self.ended.lock().unwrap().contains_key(&entry), "{entry} comes again after its end");
+        self.parts.lock().unwrap().remove(&entry);
+    }
+    fn end(&self, entry: u32, good: bool) {
+        assert!(self.ended.lock().unwrap().insert(entry, good).is_none(), "{entry} ends twice");
+    }
+}
+impl Seen {
+    /// The files that were good, by name.
+    fn files(self, a: &dyn Archive) -> BTreeMap<String, Vec<u8>> {
+        let (mut parts, ended) = (self.parts.into_inner().unwrap(), self.ended.into_inner().unwrap());
+        let whole = |i: u32| {
+            let mut all = Vec::new();
+            for (at, data) in parts.remove(&i).unwrap() {
+                assert_eq!(at, all.len() as u64, "{i}: a gap");
+                all.extend(data);
+            }
+            (a.entries()[i as usize].path.clone(), all)
+        };
+        ended.into_iter().filter(|(_, good)| *good).map(|(i, _)| i).map(whole).collect()
+    }
+}
+/// Whoever looks at files without extracting them sees every byte once, also if there are several groups, and only what was asked for.
+#[test]
+fn looking_at_contents() {
+    let _alone = alone();
+    let (s, mut c) = (Scratch::new("look"), Content::new("look"));
+    let (folder, archive) = (s.join("in"), s.join("a.furl"));
+    for (i, &kind) in Kind::ALL.iter().enumerate() {
+        save(folder.join(format!("f{i}")), c.make(kind, 700_000));
+        save(folder.join(format!("small/f{i}")), c.make(kind, 1 + i * 37));
+    }
+    save(folder.join("large"), c.make(Kind::Text, 9_000_000));
+    save(folder.join("empty"), Vec::new());
+    let mut all = files_in(&folder);
+    all.retain(|_, data| !data.is_empty());
+    let _small = SmallGroups::of(4);
+    for way in WAYS {
+        let what = format!("{way:?}");
+        good(pack(&archive, &folder, &way.options()), &what);
+        let a = good(open_with(&archive, ""), &what);
+        let seen = Seen::default();
+        let r = good(a.look(&[], &seen, NO_PROGRESS, &never()), &what);
+        assert!(r.skipped.is_empty() && r.files as usize == all.len(), "{what}: {} files", r.files);
+        same_files(&seen.files(&*a), &all, &what);
+
+        let small = a.entries().iter().position(|e| e.is_folder() && e.path.ends_with("small")).unwrap();
+        let seen = Seen::default();
+        good(a.look(&[small as u32], &seen, NO_PROGRESS, &never()), &what);
+        let mut some = all.clone();
+        some.retain(|name, _| name.contains("small/"));
+        same_files(&seen.files(&*a), &some, &what);
+
+        let stop = never();
+        stop.stop();
+        let r = a.look(&[], &Seen::default(), NO_PROGRESS, &stop);
+        assert!(r.is_err_and(|e| e.code == Errc::Cancelled), "{what}: it goes on");
+    }
+    // a damaged place costs the files that need it, and no others
+    good(pack(&archive, &folder, &Balanced.options()), "create");
+    let mut bytes = fs::read(&archive).unwrap();
+    let middle = bytes.len() / 2;
+    bytes[middle] ^= 0x55;
+    fs::write(&archive, bytes).unwrap();
+    let a = good(open_with(&archive, ""), "damaged");
+    let seen = Seen::default();
+    let r = good(a.look(&[], &seen, NO_PROGRESS, &never()), "damaged");
+    let files = seen.files(&*a);
+    assert!(!r.skipped.is_empty() && files.len() + r.skipped.len() == all.len(), "{} skipped", r.skipped.len());
+    assert!(files.iter().all(|(name, data)| all[name] == *data), "a damaged file passes for a good one");
+}
 /// Nobody works meanwhile, the clock stands, and it can be cancelled.
 #[test]
 fn a_long_pause() {
