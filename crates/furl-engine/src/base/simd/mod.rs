@@ -6,8 +6,17 @@
 //! `tests` compares each one with that of the processor, and `neon` with `lanes`.
 //!
 //! Only what the kernels use is there. Whoever needs another one adds it to `lanes`, to `neon` if that is quicker, to `wide`, and to `tests`.
-#[cfg(all(target_arch = "x86_64", not(feature = "portable")))]
+//!
+//! A build for processors that have AVX but no AVX2 (`.cargo/avx.toml`) takes what those have, and what they lack from `halves`. There `tests` compares that with
+//! `own`, which knows nothing of it.
+#[cfg(all(target_arch = "x86_64", target_feature = "avx2", not(feature = "portable")))]
 pub use core::arch::x86_64::*;
+
+#[cfg(all(target_arch = "x86_64", any(test, not(target_feature = "avx2"))))]
+#[allow(dead_code)]
+mod halves;
+#[cfg(all(target_arch = "x86_64", not(target_feature = "avx2"), not(feature = "portable")))]
+pub use halves::*;
 
 #[cfg(any(not(target_arch = "x86_64"), feature = "portable"))]
 pub use own::*;

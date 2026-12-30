@@ -92,6 +92,9 @@ cargo check -p furl-engine -p furl-cli -p furl-tests --features furl-tests/fuzz 
 tells within seconds whether it still compiles. The kernels are written in the instructions of x86-64. On ARM64 the same names stand for code of our own (`base/simd`), and the feature `portable` takes that on x86-64, too:
 `python tools/suite.py --features furl-engine/portable` runs all tests with it, which takes a quarter of an hour. Whoever changes `base/simd` does that. WSL shares the processors with Windows, so `tools/benchlock.py` is for `wsl.exe` as well.
 
+On a processor with AVX and no AVX2 everything is built and tested with `python tools/suite.py --config .cargo/avx.toml --target-dir target/avx`, and `build-avx.ps1` makes the programs. What such a processor lacks
+stands in `base/simd/halves.rs`, and `python tools/avx_check.py` tells whether something is missing there: that compiles, but ends the program.
+
 ### Looking for a crash
 
 What crashes only under `cdb` is no mistake of Furl: it mixes up AVX registers of new threads (docs/RESEARCH.md, "Looking for mistakes"). Look for it without a debugger, with `--guard`.

@@ -1,0 +1,8 @@
+# For processors that have AVX but no AVX2 and BMI (Intel's of 2011 and 2012: Sandy Bridge and Ivy Bridge; AMD's Bulldozer):
+#     cargo build --config .cargo/avx.toml --release -p furl-cli --target-dir target/avx
+# (all --config behind the command: cargo forgets those before it otherwise.) These flags come behind those of config.toml, and the last processor that is named counts. What is missing then stands in base/simd/halves.rs.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-cpu=x86-64-v2", "-C", "target-feature=+avx"]
+
+[target.x86_64-unknown-linux-gnu]
+rustflags = ["-C", "target-cpu=x86-64-v2", "-C", "target-feature=+avx"]

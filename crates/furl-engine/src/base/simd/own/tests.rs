@@ -3,7 +3,9 @@ use super::*;
 
 #[cfg(target_arch = "aarch64")]
 use super::lanes as right;
-#[cfg(target_arch = "x86_64")]
+#[cfg(all(target_arch = "x86_64", not(target_feature = "avx2")))]
+use crate::base::simd::halves as right;
+#[cfg(all(target_arch = "x86_64", target_feature = "avx2"))]
 use core::arch::x86_64 as right;
 
 /// Numbers that are close to where something changes are as likely as all others.
