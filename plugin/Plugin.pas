@@ -116,7 +116,7 @@ end;
 function Level: Integer;
 begin
   Result := GetPrivateProfileInt(SECTION, INI_LEVEL, 2, PChar(IniName));
-  if (Result < 0) or (Result > 3) then
+  if (Result < 0) or (Result > 4) then
     Result := 2;
 end;
 
@@ -228,7 +228,12 @@ begin
       end);
     Data.OpenResult := AsError(O);
     if O.Ok then
+    begin
+      // that something is wrong with the archive is told when it is opened, not again for every file
+      if (O.Text <> '') and (Data.OpenMode = PK_OM_LIST) then
+        Dialogs.Tell(ExtractFileName(X.Archive) + sLineBreak + sLineBreak + O.Text);
       Exit(THandle(X));
+    end;
     if O.Code = FURL_DAMAGED then
       Data.OpenResult := E_BAD_ARCHIVE;
     if O.Code in [FURL_NO_BRIDGE, FURL_NEWER_VERSION] then
@@ -575,7 +580,8 @@ const
 
 function IsSignature(P: PByte): Boolean;
 begin
-  Result := CompareMem(P, @SIGNATURE, SizeOf(SIGNATURE)) and (P[7] in [1 .. 4]);
+  // the last byte is the version of the format, 5 since Furl 1.6. The bridge says so if one is too new for it.
+  Result := CompareMem(P, @SIGNATURE, SizeOf(SIGNATURE)) and (P[7] in [1 .. 99]);
 end;
 
 /// Also for programs that unpack themselves: there the archive begins within a megabyte behind the last section.

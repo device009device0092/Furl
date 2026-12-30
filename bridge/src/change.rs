@@ -128,8 +128,10 @@ pub fn add(m: &mut Message, stop: &StopToken) -> Outcome {
         // The plugin may remember one from an archive of that name that has been replaced since. Nobody has asked for it now, and the engine refuses it.
         password.clear();
     }
+    // nothing but Furl's own archives has the level Ultra
+    let most = if furl_engine::format_of(&archive).is_none_or(|f| f.is_own()) { 4 } else { 3 };
     let options = CreateOptions {
-        level: Level::ALL[(level as usize).min(3)],
+        level: Level::ALL[(level as usize).min(most)],
         password: password.clone(),
         only_new: true, // not in the place of one that has come into being in the meantime
         ..Default::default()
@@ -163,7 +165,10 @@ fn take_away(
 ) -> Result<(), Trouble> {
     let made = if stats.archive.as_os_str().is_empty() { archive } else { &stats.archive };
     let made = open(made, password, stop)?;
-    watch(stop, |p| made.test(Some(p), stop))?;
+    // it also comes back without an error when only some files are damaged
+    if let Some(bad) = watch(stop, |p| made.test(Some(p), stop))?.skipped.into_iter().next() {
+        return Err(bad.reason.into());
+    }
     let entries: HashMap<String, &Entry> =
         made.entries().iter().filter(|e| !e.is_folder()).map(|e| (e.path.to_lowercase(), e)).collect();
     // other kinds of archives only have whole seconds, ZIP files two of them
@@ -198,22 +203,31 @@ pub fn delete(m: &mut Message, stop: &StopToken) -> Outcome {
     let mut names = Vec::new();
     for _ in 0..m.number()? {
         // a folder comes as "folder\*.*"
-        let name = m.text()?.replace('\\', "/");
-        let name = name.strip_suffix("/*.*").unwrap_or(&name).trim_end_matches('/').to_string();
+        let given = m.text()?.replace('\\', "/");
+        let name = given.strip_suffix("*.*").filter(|n| n.ends_with('/')).unwrap_or(&given);
+        let (folder, name) = (name.ends_with('/'), name.trim_end_matches('/').to_string());
         if !name.is_empty() {
-            names.push(name);
+            names.push((name, folder));
         }
     }
+    // An archive can have a file and a folder of the same name. For the engine "notes/" is always the folder.
     let remove = {
         let old = open(&archive, &password, stop)?;
-        let exact: HashSet<&str> = old.entries().iter().map(|e| &e.path[..]).collect();
-        let by_key: HashMap<String, &str> =
-            old.entries().iter().map(|e| (e.path.to_lowercase(), &e.path[..])).collect();
-        let folders: HashSet<&str> =
-            old.entries().iter().flat_map(|e| e.path.match_indices('/').map(|(i, _)| &e.path[..i])).collect();
-        let find = |n: String| match () {
-            _ if exact.contains(&n[..]) || folders.contains(&n[..]) => Ok(n),
-            _ => by_key.get(&n.to_lowercase()).map(|x| x.to_string()).ok_or_else(|| Error::new(Errc::NotFound, "", &n)),
+        let (mut files, mut folders) = (HashMap::new(), HashMap::new());
+        for e in old.entries() {
+            let above = e.path.match_indices('/').map(|(i, _)| &e.path[..i]);
+            above.for_each(|a| _ = folders.insert(a.to_lowercase(), a));
+            let all = if e.is_folder() { &mut folders } else { &mut files };
+            all.insert(e.path.to_lowercase(), &e.path[..]);
+        }
+        let exact: HashSet<&str> = old.entries().iter().filter(|e| !e.is_folder()).map(|e| &e.path[..]).collect();
+        let file = |n: &str| {
+            if exact.contains(n) { Some(n.to_string()) } else { files.get(&n.to_lowercase()).map(|x| x.to_string()) }
+        };
+        let inside = |n: &str| folders.get(&n.to_lowercase()).map(|x| format!("{x}/"));
+        let find = |(n, folder): (String, bool)| {
+            let found = if folder { inside(&n).or_else(|| file(&n)) } else { file(&n).or_else(|| inside(&n)) };
+            found.ok_or_else(|| Error::new(Errc::NotFound, "", &n))
         };
         names.into_iter().map(find).collect::<Result<Vec<String>, Error>>()?
     };

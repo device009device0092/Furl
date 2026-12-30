@@ -87,6 +87,14 @@ pub fn make_writable(file: &Path) {
     }
 }
 
+enum Tested {
+    Good,
+    /// All but these, by their names in the archive.
+    But(HashMap<String, Error>),
+    /// Something is wrong, but not which files.
+    Bad,
+}
+
 pub struct Session {
     archive: Box<dyn Archive>,
     /// Files that are there before anybody has asked for them.
@@ -102,8 +110,8 @@ pub struct Session {
     bad: HashMap<u32, Trouble>,
     /// A whole batch has failed: then every file is made by itself, so that the right ones are to blame.
     careful: bool,
-    /// Whether a test of everything has passed.
-    tested: Option<bool>,
+    /// What a test of everything has found.
+    tested: Option<Tested>,
 }
 
 impl Session {
@@ -132,6 +140,10 @@ impl Session {
             careful: false,
             tested: None,
         })
+    }
+    /// What people should know before they rely on what they see: that this is not the newest state of the archive, for example. Mostly nothing.
+    pub fn flaw(&self) -> String {
+        self.archive.info().flaw.clone()
     }
     fn entry(&self, i: u32) -> Result<&Entry, Trouble> {
         self.archive.entries().get(i as usize).ok_or(Errc::InvalidArgument.into())
@@ -256,18 +268,31 @@ impl Session {
     pub fn test(&mut self, m: &mut Message, stop: &StopToken) -> Outcome {
         let i = m.number()?;
         if self.tested.is_none() {
-            let r = watch(stop, |p| self.archive.test(Some(p), stop));
-            self.tested = match r {
+            let entries = self.archive.entries();
+            self.tested = Some(match watch(stop, |p| self.archive.test(Some(p), stop)) {
                 Err(e) if e.code == Errc::Cancelled => return Err(e.into()),
-                r => Some(r.is_ok()),
-            };
+                Err(_) => Tested::Bad,
+                Ok(r) if r.skipped.is_empty() => Tested::Good,
+                Ok(r) => {
+                    let name = |p: &Path| p.to_string_lossy().replace('\\', "/");
+                    let bad: HashMap<String, Error> =
+                        r.skipped.into_iter().map(|s| (name(&s.path), s.reason)).collect();
+                    let known = entries.iter().filter(|e| !e.is_folder() && bad.contains_key(&e.path)).count();
+                    if known == bad.len() { Tested::But(bad) } else { Tested::Bad }
+                }
+            });
         }
         let e = self.entry(i)?;
-        if self.tested == Some(false) && !e.is_folder() {
-            if e.size > MOST_IN_MEMORY {
-                return Err(Errc::Corrupt.into());
+        match &self.tested {
+            _ if e.is_folder() => {}
+            Some(Tested::But(bad)) => {
+                if let Some(why) = bad.get(&e.path) {
+                    return Err(why.clone().into());
+                }
             }
-            self.archive.read(i, u64::MAX)?;
+            Some(Tested::Bad) if e.size > MOST_IN_MEMORY => return Err(Errc::Corrupt.into()),
+            Some(Tested::Bad) => _ = self.archive.read(i, u64::MAX)?,
+            _ => {}
         }
         Ok(String::new())
     }

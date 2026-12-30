@@ -7,7 +7,7 @@ uses
   Winapi.Windows;
 
 type
-  TWord = (wPassword, wWrong, wNewPassword, wRepeat, wDiffer, wSave, wCancel, wLevel, wStore, wFast, wBalanced, wMaximum,
+  TWord = (wPassword, wWrong, wNewPassword, wRepeat, wDiffer, wSave, wCancel, wLevel, wStore, wFast, wBalanced, wMaximum, wUltra,
     wNoBridge, wNotEncrypted, wLeftOut);
 
 function Say(W: TWord): string;
@@ -30,13 +30,13 @@ const
     ('Password for "%s":', 'This password is not correct. Password for "%s":',
      'Password for the new archive "%s", twice. File names are encrypted as well:', '', 'The two passwords are not the same.',
      'Save in the password manager of Total Commander', 'Cancel', 'Compression:', 'Store only', 'Fast', 'Balanced (default)',
-     'Maximum', 'furl-bridge.exe does not work. It has to lie in the folder of the plugin, and needs a 64-bit Windows and a processor with AVX.',
+     'Maximum', 'Ultra (smallest, slow, only for .furl)', 'furl-bridge.exe does not work. It has to lie in the folder of the plugin, and needs a 64-bit Windows and a processor with AVX.',
      'The archive has no password, so new files in it would not be encrypted either. Nothing was added. Make a new archive for them.',
      'Not everything was done:'),
     ('Пароль до «%s»:', 'Пароль неправильний. Пароль до «%s»:',
      'Пароль для нового архіву «%s», двічі. Імена файлів теж буде зашифровано:', '', 'Паролі не збігаються.',
      'Зберегти в менеджері паролів Total Commander', 'Скасувати', 'Стиснення:', 'Без стиснення', 'Швидке',
-     'Збалансоване (типове)', 'Максимальне',
+     'Збалансоване (типове)', 'Максимальне', 'Ультра (найменше, повільне, лише для .furl)',
      'furl-bridge.exe не працює. Він має лежати в папці плагіна й потребує 64-бітної Windows і процесора з AVX.',
      'Архів не має пароля, тож і нові файли в ньому не були б зашифровані. Нічого не додано. Створіть для них новий архів.',
      'Виконано не все:'));
@@ -190,7 +190,7 @@ begin
         SetDlgItemText(Window, 100, PChar(Say(wLevel)));
         SetDlgItemText(Window, 102, PChar(Task.Version));
         SetDlgItemText(Window, IDCANCEL, PChar(Say(wCancel)));
-        for Level := wStore to wMaximum do
+        for Level := wStore to wUltra do
           SendDlgItemMessage(Window, 101, CB_ADDSTRING, 0, LPARAM(PChar(Say(Level))));
         SendDlgItemMessage(Window, 101, CB_SETCURSEL, Task.Level, 0);
         Result := 1;

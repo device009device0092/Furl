@@ -303,13 +303,17 @@ def kinds(b):
 
 
 def other_kinds(b):
-    """What the plugin makes when somebody gives it other extensions as well. Names in Ukrainian and Japanese are in all of them: on Windows 10 that takes archive.dll."""
+    """What the plugin makes when somebody gives it other extensions as well. Names in Ukrainian and Japanese are in all of them: on Windows 10 that takes 7z.dll."""
     base = tree(b, 60)
     os.remove(os.path.join(base, "docs\\big.bin"))
     names = names_of(base, "docs", "single.txt")
     for kind in ("7z", "zip", "tar", "tar.gz", "tar.bz2", "tar.xz", "tar.zst"):
         a, out = b.path("звіт." + kind), b.path("out " + kind)
-        assert b.pack(a, base, names) == 0, kind
+        made = b.pack(a, base, names)
+        if kind == "tar.zst" and made == END["not_supported"]:  # that takes Windows 11
+            assert not os.path.exists(a)
+            continue
+        assert made == 0, kind
         b.good(a)
         there = b.listing(a)
         assert "docs\\Привіт, світе ї€ 日本 🐞.txt" in there and "single.txt" in there, (kind, there.keys())
@@ -341,14 +345,48 @@ def other_kinds(b):
 def levels(b):
     base = tree(b, 100)
     sizes = {}
-    for level in range(4):
+    for level in range(5):
         ini, a = b.path(f"{level}.ini"), b.path(f"{level}.furl")
         write(ini, f"[Furl]\r\nLevel={level}\r\n".encode())
         assert b.pack(a, base, names_of(base, "docs"), ini=ini) == 0
-        want = [b"store", b"fast", b"balanced", b"maximum"][level]
+        want = [b"store", b"fast", b"balanced", b"maximum", b"ultra"][level]
         assert want in b.by_furl("i", a).stdout, b.by_furl("i", a).stdout
         sizes[level] = os.path.getsize(a)
-    assert sizes[0] > sizes[1] > sizes[2], sizes
+        assert b.call("extract", a, b.path(f"out{level}"))[0] == 0
+        os.makedirs(b.path(f"out{level}\\docs\\empty"), exist_ok=True)
+        same(os.path.join(base, "docs"), b.path(f"out{level}\\docs"))
+    assert sizes[0] > sizes[1] > sizes[2] > sizes[4], sizes
+    # other kinds know nothing beyond "maximum", which is no reason to refuse
+    assert b.pack(b.path("4.zip"), base, names_of(base, "docs"), ini=b.path("4.ini")) == 0
+
+
+def moving_into_a_damaged_archive(b):
+    """The originals stay if anything in the archive cannot be read, also if that was so before."""
+    base, a = tree(b, 60), b.path("a.furl")
+    assert b.by_furl("a", a, os.path.join(base, "docs"), "-1", "-q").returncode == 0
+    with open(a, "r+b") as f:
+        f.seek(2000)
+        f.write(b"damage" * 5)
+    write(b.path("in2\\precious.txt"), b"the only copy")
+    r = b.pack(a, b.path("in2"), ["precious.txt"], flags=PATHS | MOVE)
+    assert r != 0 and os.path.exists(b.path("in2\\precious.txt")), r
+
+
+def a_file_and_a_folder_of_one_name(b):
+    a = b.path("a.furl")
+    write(b.path("one\\notes"), b"a file")
+    write(b.path("two\\notes\\in it.txt"), b"in a folder")
+    for gone, left in (("notes\\*.*", {"notes"}), ("notes", {"notes", "notes\\in it.txt"})):
+        assert b.pack(a, b.path("one"), ["notes"]) == 0
+        assert b.pack(a, b.path("two"), ["notes\\", "notes\\in it.txt"]) == 0
+        there = {n for n, x in b.listing(a).items() if not x[0] & 16}
+        assert there == {"notes", "notes\\in it.txt"}, there
+        assert b.delete(a, [gone]) == 0
+        there = b.listing(a)
+        files = {n for n, x in there.items() if not x[0] & 16}
+        assert files == left - ({"notes"} if gone == "notes" else set()), (gone, there)
+        b.good(a)
+        os.remove(a)
 
 
 def long_names_and_many_files(b):
@@ -388,7 +426,7 @@ def at_the_same_time(b):
     b.good(a)
 
 
-TESTS = [everyday, some_files, adding_and_deleting, only_what_was_named, moving, passwords, damage, cancelling, kinds, other_kinds, levels, at_the_same_time, long_names_and_many_files]
+TESTS = [everyday, some_files, adding_and_deleting, only_what_was_named, moving, passwords, damage, cancelling, kinds, other_kinds, levels, moving_into_a_damaged_archive, a_file_and_a_folder_of_one_name, at_the_same_time, long_names_and_many_files]
 
 
 def remove(folder):

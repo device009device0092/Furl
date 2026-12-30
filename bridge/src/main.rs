@@ -74,7 +74,8 @@ pub type Outcome = Result<String, Trouble>;
 /// Tells the plugin how far a job is, some twenty times a second. That is also when it notices that nobody listens any more.
 pub fn watch<R>(stop: &StopToken, run: impl FnOnce(&(dyn Fn(&Progress) + Sync)) -> R) -> R {
     let (begin, last) = (Instant::now(), AtomicU64::new(0));
-    run(&|p: &Progress| {
+    furl_engine::stay_awake(true); // the PC does not go to sleep in the middle of a job
+    let done = run(&|p: &Progress| {
         let now = begin.elapsed().as_millis() as u64;
         if now < last.load(Ordering::Relaxed) + 50 {
             return;
@@ -83,10 +84,13 @@ pub fn watch<R>(stop: &StopToken, run: impl FnOnce(&(dyn Fn(&Progress) + Sync)) 
         if !Reply::default().long(p.bytes_done).long(p.bytes_total).text(&p.current).send(tell::PROGRESS) {
             stop.stop();
         }
-    })
+    });
+    furl_engine::stay_awake(false);
+    done
 }
 
 fn main() {
+    furl_engine::load_nothing_from_current_folder();
     // A thread of its own listens, because "cancel" comes while something else is being done.
     let current = Arc::new(Mutex::new(StopToken::new()));
     let (to, requests) = channel::<(Message, StopToken)>();
@@ -114,8 +118,9 @@ fn main() {
             ask::OPEN => {
                 session = None;
                 session::Session::open(&mut m, &stop).map(|s| {
+                    let flaw = s.flaw();
                     session = Some(s);
-                    String::new()
+                    flaw
                 })
             }
             ask::EXTRACT | ask::TEST => match &mut session {

@@ -8,7 +8,7 @@
 param([switch]$Quick, [string]$Delphi)
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
-$version = '1.5.6' # that of the engine; also in pluginst.inf, plugin\furl.rc and bridge\Cargo.toml
+$version = '1.6.1' # that of the engine; also in pluginst.inf, plugin\furl.rc and bridge\Cargo.toml
 $triple = 'x86_64-pc-windows-msvc'
 
 if (!$Delphi) {
@@ -36,8 +36,13 @@ try {
     }
 } finally { Pop-Location }
 
-# ---- the library for other kinds of archives, for Windows whose own one is too old
-if (!(Test-Path "$root\libarchive\archive.dll")) { & "$root\libarchive\build.ps1" }
+# ---- the library of 7-Zip for other kinds of archives: the one that Furl comes with, from the sources of the engine
+Push-Location "$root\bridge"
+$packages = (cargo metadata --format-version 1 --locked --filter-platform $triple | ConvertFrom-Json).packages
+Pop-Location
+$engine = Split-Path ($packages | Where-Object name -eq 'furl-engine').manifest_path
+$sevenZip = "$engine\..\..\third_party\7-Zip"
+if (!(Test-Path "$sevenZip\7z.dll")) { throw 'The sources of the engine have no 7z.dll.' }
 
 # ---- the bridge, one for all processors with AVX
 Push-Location "$root\bridge"
@@ -46,7 +51,7 @@ try {
         cargo build --profile quick --locked --config "target.$triple.linker='rust-lld'"
         if ($LASTEXITCODE) { throw 'The bridge does not compile.' }
         $folder = New-Item -ItemType Directory -Force "$out\quick"
-        Copy-Item "$out\furl.wcx", "$out\furl.wcx64", 'target\quick\furl-bridge.exe', "$root\libarchive\archive.dll" $folder
+        Copy-Item "$out\furl.wcx", "$out\furl.wcx64", 'target\quick\furl-bridge.exe', "$sevenZip\7z.dll" $folder
         return
     }
     # paths of this PC, with the name of its user, are nobody's business
@@ -60,9 +65,9 @@ $folder = "$root\dist\$name"
 foreach ($old in $folder, "$folder.zip") { if (Test-Path $old) { Remove-Item $old -Recurse } }
 New-Item -ItemType Directory $folder | Out-Null
 Copy-Item "$out\furl.wcx", "$out\furl.wcx64", "$root\pluginst.inf", "$root\README.md", "$root\CHANGELOG.md", "$root\LICENSE.txt", "$root\THIRD-PARTY-NOTICES.md" $folder
-Copy-Item "$root\bridge\target\release\furl-bridge.exe", "$root\libarchive\archive.dll" $folder
-Copy-Item "$root\libarchive\License.txt" "$folder\libarchive License.txt"
-foreach ($program in Get-ChildItem $folder -Include *.exe, *.dll, *.wcx* -Recurse) {
+Copy-Item "$root\bridge\target\release\furl-bridge.exe", "$sevenZip\7z.dll" $folder
+Copy-Item "$sevenZip\License.txt" "$folder\7-Zip License.txt"
+foreach ($program in Get-ChildItem $folder -Include *.exe, *.wcx* -Recurse) {
     $text = [Text.Encoding]::Latin1.GetString([IO.File]::ReadAllBytes($program))
     if ($text -match '(?i)vcruntime\d+\.dll|api-ms-win-crt-') { throw "$($program.Name) needs the C runtime." }
     if ($text.Contains($HOME) -or $text.Contains($root)) { throw "$($program.Name) contains paths of this PC." }
