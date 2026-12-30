@@ -360,6 +360,35 @@ def levels(b):
     assert b.pack(b.path("4.zip"), base, names_of(base, "docs"), ini=b.path("4.ini")) == 0
 
 
+def unpacking_themselves(b):
+    """With its mark "Create self extracting archive" Total Commander gives the name ".exe"."""
+    base = tree(b, 40)
+    names = names_of(base, "docs", "single.txt")
+    def alone(program, out, *more):
+        return subprocess.run([program, "-s", "-o", out, *more], timeout=60).returncode
+    for name in ("photos.exe", "фото.furl.exe"):
+        a, out = b.path(name), b.path("out of " + name)
+        assert b.pack(a, base, names) == 0, name
+        assert alone(a, out) == 0
+        same(base, out)
+        assert b.call("handles", a)[0] == 1 and b.call("test", a)[0] == 0
+        # it can be changed, and still does it
+        write(b.path("in2\\more.txt"), b"more")
+        assert b.pack(a, b.path("in2"), ["more.txt"]) == 0
+        assert b.delete(a, ["docs\\*.*"]) == 0
+        assert alone(a, out + " again") == 0 and sorted(os.listdir(out + " again")) == ["more.txt", "single.txt"]
+    # with a password nobody gets in without it
+    a = b.path("locked.exe")
+    assert b.by_furl("a", a, os.path.join(base, "single.txt"), "-p", "таємниця", "-q").returncode == 0
+    assert alone(a, b.path("shut")) != 0 and alone(a, b.path("open"), "-p", "таємниця") == 0
+    assert b.pack(a, base, names, password="таємниця") == 0 and alone(a, b.path("open2"), "-p", "таємниця") == 0
+    same(base, b.path("open2"))
+    # an ordinary program of that name is not touched
+    b_exe = b.path("program.exe")
+    shutil.copyfile(b.host, b_exe)
+    assert b.pack(b_exe, base, ["single.txt"]) != 0 and filecmp.cmp(b_exe, b.host, shallow=False)
+
+
 def moving_into_a_damaged_archive(b):
     """The originals stay if anything in the archive cannot be read, also if that was so before."""
     base, a = tree(b, 60), b.path("a.furl")
@@ -426,7 +455,7 @@ def at_the_same_time(b):
     b.good(a)
 
 
-TESTS = [everyday, some_files, adding_and_deleting, only_what_was_named, moving, passwords, damage, cancelling, kinds, other_kinds, levels, moving_into_a_damaged_archive, a_file_and_a_folder_of_one_name, at_the_same_time, long_names_and_many_files]
+TESTS = [everyday, some_files, adding_and_deleting, only_what_was_named, moving, passwords, damage, cancelling, kinds, other_kinds, unpacking_themselves, levels, moving_into_a_damaged_archive, a_file_and_a_folder_of_one_name, at_the_same_time, long_names_and_many_files]
 
 
 def remove(folder):

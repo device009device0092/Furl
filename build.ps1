@@ -44,6 +44,16 @@ $engine = Split-Path ($packages | Where-Object name -eq 'furl-engine').manifest_
 $sevenZip = "$engine\..\..\third_party\7-Zip"
 if (!(Test-Path "$sevenZip\7z.dll")) { throw 'The sources of the engine have no 7z.dll.' }
 
+# ---- Furl.sfx, which self-extracting archives begin with: from the same sources, for all processors with AVX. The engine only takes one of its own version.
+$sfx = "$out\extractor\small\FurlApp.exe"
+if (!$Quick -or !(Test-Path $sfx)) {
+    Push-Location (Resolve-Path "$engine\..\..") # cargo looks for the flags there
+    try {
+        cargo build --profile small --locked --config .cargo/avx.toml --config "target.$triple.rustflags=['--remap-path-prefix=$HOME=~']" -p furl-app --features extractor --target-dir "$out\extractor"
+        if ($LASTEXITCODE) { throw 'Furl.sfx does not compile.' }
+    } finally { Pop-Location }
+}
+
 # ---- the bridge, one for all processors with AVX
 Push-Location "$root\bridge"
 try {
@@ -52,6 +62,7 @@ try {
         if ($LASTEXITCODE) { throw 'The bridge does not compile.' }
         $folder = New-Item -ItemType Directory -Force "$out\quick"
         Copy-Item "$out\furl.wcx", "$out\furl.wcx64", 'target\quick\furl-bridge.exe', "$sevenZip\7z.dll" $folder
+        Copy-Item $sfx "$folder\Furl.sfx"
         return
     }
     # paths of this PC, with the name of its user, are nobody's business
@@ -67,7 +78,8 @@ New-Item -ItemType Directory $folder | Out-Null
 Copy-Item "$out\furl.wcx", "$out\furl.wcx64", "$root\pluginst.inf", "$root\README.md", "$root\CHANGELOG.md", "$root\LICENSE.txt", "$root\THIRD-PARTY-NOTICES.md" $folder
 Copy-Item "$root\bridge\target\release\furl-bridge.exe", "$sevenZip\7z.dll" $folder
 Copy-Item "$sevenZip\License.txt" "$folder\7-Zip License.txt"
-foreach ($program in Get-ChildItem $folder -Include *.exe, *.wcx* -Recurse) {
+Copy-Item $sfx "$folder\Furl.sfx"
+foreach ($program in Get-ChildItem $folder -Include *.exe, *.sfx, *.wcx* -Recurse) {
     $text = [Text.Encoding]::Latin1.GetString([IO.File]::ReadAllBytes($program))
     if ($text -match '(?i)vcruntime\d+\.dll|api-ms-win-crt-') { throw "$($program.Name) needs the C runtime." }
     if ($text.Contains($HOME) -or $text.Contains($root)) { throw "$($program.Name) contains paths of this PC." }
